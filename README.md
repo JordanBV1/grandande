@@ -52,6 +52,24 @@ El ajuste fino del modelo (*fine-tuning*) no se hace desde el navegador: requier
 recolectar datos con consentimiento, entrenar y evaluar. Queda fuera de esta
 versión.
 
+## Cómo aprende el tutor
+
+Una clave de API no hace que el modelo aprenda por sí solo: cada llamada es
+independiente. La adaptación se construye en tres capas:
+
+1. **Memoria del estudiante** — `js/learning-profile.js` resume curso, acierto,
+   temas débiles y fallos recientes, y ese perfil se inyecta en el prompt.
+2. **Contenido de referencia (RAG ligero)** — `js/services/retrieval.js` busca en
+   el banco de ejercicios los fragmentos relacionados con la pregunta y los
+   ofrece al modelo. Reduce invenciones y ancla la respuesta al temario propio.
+3. **Feedback** — cada respuesta del tutor se puede valorar. La valoración se
+   guarda en local y, si el proxy está configurado, se envía sin el texto de la
+   conversación.
+
+El ajuste fino del modelo (*fine-tuning*) no se hace desde el navegador: requiere
+recolectar datos con consentimiento, entrenar y evaluar. Queda fuera de esta
+versión.
+
 ## Estructura del proyecto
 
 ```
