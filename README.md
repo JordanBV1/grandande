@@ -103,12 +103,13 @@ node --test tests/*.test.mjs
 Las pruebas cubren la corrección de respuestas, el repaso espaciado, la racha,
 los logros y la persistencia del estado. No requieren red.
 
-## Publicar en GitHub Pages
+## Demo y despliegue
 
-1. Sube la rama `main` al repositorio.
-2. En **Settings → Pages**, elige la rama `main` y la carpeta raíz.
-3. La app queda en `https://nonenine6534.github.io/app-estudio-AI-name-Grandande/`.
+- **Demo:** https://jordanbv1.github.io/grandande/
+- **Repositorio:** https://github.com/JordanBV1/grandande
 
+GitHub Pages publica la rama `main` desde la raíz. Para replicarlo en otro
+repositorio: **Settings → Pages → Deploy from a branch → main / (root)**.
 No hay paso de build ni dependencias que instalar.
 
 ## Tutor IA: configuración y seguridad
