@@ -187,7 +187,7 @@ node --test tests/*.test.mjs
 
 Las pruebas cubren la corrección de respuestas, el repaso espaciado, la racha,
 los logros, la persistencia, el perfil de aprendizaje, la recuperación de
-contenido y el contrato del proxy. Actualmente son 36 y no requieren red.
+contenido y el contrato del proxy. Actualmente son 38 y no requieren red.
 
 ## Demo y despliegue
 
@@ -212,34 +212,53 @@ export const TUTOR_PROXY_URL = ''; // URL del worker desplegado
 - Si tiene valor, las conversaciones van al proxy en `/chat` y las valoraciones
   a `/feedback`.
 
-### Proxy propio: Workers AI gratis o Anthropic
+### Proveedores gratuitos (Groq, OpenRouter o Workers AI)
 
 El directorio `worker/` contiene un proxy compatible con el contrato que ya usa
-la app. Por defecto utiliza **Cloudflare Workers AI**, que no necesita clave
-externa y tiene una asignación diaria gratuita.
+la app. Por defecto usa **Groq** con el modelo gratuito `qwen/qwen3.8-27b`.
 
-**Opción gratuita (Workers AI):**
+**Groq (recomendado):**
 
 1. Crea una cuenta en Cloudflare y entra en `worker/`.
 2. `npx wrangler login`
-3. `npx wrangler deploy` — el binding `AI` ya está configurado en `wrangler.toml`.
-4. Opcional, para límites y feedback: `npx wrangler kv namespace create RATE_LIMIT`
-   y `npx wrangler kv namespace create FEEDBACK`; pega los ids en `wrangler.toml`.
+3. `npx wrangler secret put GROQ_API_KEY`
+4. `npx wrangler deploy`
 5. Copia la URL del worker en `TUTOR_PROXY_URL` y vuelve a publicar la web.
 
-**Opción Anthropic:**
+La capa gratuita de Groq limita las peticiones por minuto. Si cambias de modelo,
+elige uno disponible en tu cuenta de Groq.
 
-1. En `wrangler.toml`, cambia `PROVIDER = "anthropic"` y
-   `MODEL = "claude-sonnet-5-5"`.
-2. `npx wrangler secret put ANTHROPIC_API_KEY` — la clave queda como secreto.
+**OpenRouter (solo modelos `:free`):**
+
+1. `npx wrangler secret put OPENROUTER_API_KEY`
+2. En `wrangler.toml`, `PROVIDER = "openrouter"` y un modelo terminado en `:free`.
+3. `npx wrangler deploy`.
+
+El worker rechaza modelos de pago (`free_model_required`). Algunos workspaces
+bloquean los endpoints gratuitos por guardrails; en ese caso, usa Groq.
+
+**Workers AI (sin clave externa):**
+
+1. `npx wrangler deploy` — el binding `AI` ya está en `wrangler.toml`.
+2. Cambia `PROVIDER = "workers-ai"` y el `MODEL` si lo necesitas.
+3. Copia la URL del worker en `TUTOR_PROXY_URL`.
+
+**Anthropic (opcional, de pago):**
+
+1. `PROVIDER = "anthropic"` y `MODEL = "claude-sonnet-5-5"`.
+2. `npx wrangler secret put ANTHROPIC_API_KEY`.
 3. `npx wrangler deploy`.
 
 El worker aplica CORS al origen permitido (`ALLOWED_ORIGIN`), limita el tamaño
 de los mensajes, impone un máximo de tokens y devuelve errores genéricos.
-`GET /health` indica el proveedor y el modelo activos. El modelo gratuito se
-cambia con `MODEL` (por ejemplo, `@cf/meta/llama-3.1-8b-instruct` para gastar
-menos cuota). La capa gratuita tiene límites diarios y no ofrece SLA: para un
-aula grande, mide el consumo o combina la IA con el banco curado.
+`GET /health` indica el proveedor y el modelo activos. Las capas gratuitas
+tienen límites y no ofrecen SLA: para un aula grande, mide el consumo o combina
+la IA con el banco curado.
+
+**Claves y pruebas locales:** crea `worker/.dev.vars` (ignorado por Git) con
+`GROQ_API_KEY=...` y `OPENROUTER_API_KEY=...`, y ejecuta
+`node scripts/check-providers.mjs` para comprobar los modelos gratuitos.
+Nunca pongas claves en `js/config.js` ni en `wrangler.toml`.
 
 **Sin KV no hay límite por IP**: configúralo antes de abrirlo al público. Para
 producción con usuarios reales, añade autenticación (por ejemplo, Supabase)
@@ -263,8 +282,8 @@ menores.
   modo) durante un máximo de 180 días.
 - Las valoraciones **no incluyen el texto del chat ni la IP**.
 - Las conversaciones con el tutor y las peticiones de corrección se envían al
-  proveedor configurado: Cloudflare Workers AI o Anthropic. No compartas datos
-  personales en el chat.
+  proveedor configurado: Groq, OpenRouter, Cloudflare Workers AI o Anthropic.
+  No compartas datos personales en el chat.
 - El dictado por voz usa el reconocimiento del navegador y puede enviar audio a
   sus servicios; no se almacena audio en la app.
 - El tutor está instruido para no pedir datos personales ni generar contenido
@@ -287,8 +306,8 @@ Implementado en esta versión: arquitectura modular, cursos y asignaturas,
 banco ampliado a más de 400 ejercicios con seis modalidades, simulacro EBAU,
 corrección con IA de desarrollo, tarjetas con repaso espaciado, progreso,
 logros, Pomodoro, memoria adaptativa del tutor, recuperación de contenido,
-feedback, proxy opcional gratuito con Workers AI o con Anthropic, voz en el
-tutor y rediseño visual con Motion. Incluye 36 pruebas automatizadas.
+feedback, proxy opcional gratuito con Groq, OpenRouter o Workers AI, voz en el
+tutor y rediseño visual con Motion. Incluye 38 pruebas automatizadas.
 
 Pendiente o mejorable:
 

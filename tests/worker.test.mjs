@@ -1,13 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import worker, {
+import worker from '../worker/index.js';
+import {
   coalesceRoles,
   isAllowedOrigin,
   resolveProvider,
   sanitizeMessages,
   toAnthropic,
   toChatMessages
-} from '../worker/index.js';
+} from '../worker/lib.js';
 
 test('origen: permite el dominio configurado y rechaza otros', () => {
   const allowed = 'https://jordanbv1.github.io,http://127.0.0.1:8080';
@@ -71,6 +72,9 @@ test('proveedor: Workers AI si existe el binding AI', () => {
   assert.equal(resolveProvider({}), 'anthropic');
   assert.equal(resolveProvider({ AI: {}, PROVIDER: 'anthropic' }), 'anthropic');
   assert.equal(resolveProvider({ PROVIDER: 'workers-ai' }), 'workers-ai');
+  assert.equal(resolveProvider({ GROQ_API_KEY: 'x' }), 'groq');
+  assert.equal(resolveProvider({ OPENROUTER_API_KEY: 'x' }), 'openrouter');
+  assert.equal(resolveProvider({ PROVIDER: 'groq' }), 'groq');
 });
 
 test('toChatMessages conserva el sistema y la conversación', () => {
@@ -107,4 +111,47 @@ test('chat con Workers AI responde en formato compatible con OpenAI', async () =
   assert.equal(response.status, 200);
   const data = await response.json();
   assert.equal(data.choices[0].message.content, 'respuesta de prueba');
+});
+
+test('chat con Groq usa el modelo gratuito y responde', async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url, options) => {
+    assert.equal(String(url), 'https://api.groq.com/openai/v1/chat/completions');
+    assert.match(options.headers.Authorization, /^Bearer /);
+    const body = JSON.parse(options.body);
+    assert.equal(body.model, 'qwen/qwen3.8-27b');
+    assert.equal(body.messages.at(-1).content, 'hola');
+    return new Response(JSON.stringify({
+      choices: [{ message: { role: 'assistant', content: 'OK' }, finish_reason: 'stop' }]
+    }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  };
+  try {
+    const request = new Request('https://example.com/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: 'https://jordanbv1.github.io' },
+      body: JSON.stringify({ messages: [{ role: 'user', content: 'hola' }] })
+    });
+    const response = await worker.fetch(request, { PROVIDER: 'groq', GROQ_API_KEY: 'test' });
+    assert.equal(response.status, 200);
+    const data = await response.json();
+    assert.equal(data.choices[0].message.content, 'OK');
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('OpenRouter rechaza modelos de pago', async () => {
+  const request = new Request('https://example.com/chat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: 'https://jordanbv1.github.io' },
+    body: JSON.stringify({ messages: [{ role: 'user', content: 'hola' }] })
+  });
+  const response = await worker.fetch(request, {
+    PROVIDER: 'openrouter',
+    OPENROUTER_API_KEY: 'test',
+    MODEL: 'openai/gpt-4o'
+  });
+  assert.equal(response.status, 400);
+  const data = await response.json();
+  assert.equal(data.error, 'free_model_required');
 });
