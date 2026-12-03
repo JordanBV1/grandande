@@ -7,86 +7,20 @@
    - POST /feedback  → valoraciones sin contenido de la conversación
    - GET  /health    → estado del servicio
 */
-export const DEFAULT_ORIGIN = 'https://jordanbv1.github.io';
+import {
+  DEFAULT_ORIGIN,
+  isAllowedOrigin,
+  resolveProvider,
+  sanitizeMessages,
+  toAnthropic,
+  toChatMessages
+} from './lib.js';
+
 const DEFAULT_ANTHROPIC_MODEL = 'claude-sonnet-5-5';
 const DEFAULT_WORKERS_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
+const DEFAULT_GROQ_MODEL = 'qwen/qwen3.8-27b';
+const DEFAULT_OPENROUTER_MODEL = 'openrouter/free';
 const UPSTREAM_TIMEOUT_MS = 45000;
-const MAX_MESSAGES = 14;
-const MAX_CONTENT = 4000;
-const MAX_TOTAL = 16000;
-
-export function isAllowedOrigin(origin, allowed) {
-  if (!origin) return true;
-  const list = String(allowed || DEFAULT_ORIGIN)
-    .split(',')
-    .map(item => item.trim())
-    .filter(Boolean);
-  return list.includes('*') || list.includes(origin);
-}
-
-export function sanitizeMessages(messages) {
-  if (!Array.isArray(messages)) return [];
-  const result = [];
-  let total = 0;
-  for (const message of messages.slice(-MAX_MESSAGES)) {
-    if (!message || !['system', 'user', 'assistant'].includes(message.role)) continue;
-    const content = String(message.content ?? '')
-      .replace(/\u0000/g, '')
-      .slice(0, MAX_CONTENT)
-      .trim();
-    if (!content) continue;
-    if (total + content.length > MAX_TOTAL) break;
-    total += content.length;
-    result.push({ role: message.role, content });
-  }
-  return result;
-}
-
-export function coalesceRoles(messages) {
-  const result = [];
-  for (const message of messages) {
-    const last = result[result.length - 1];
-    if (last && last.role === message.role) {
-      last.content += '\n\n' + message.content;
-      continue;
-    }
-    result.push({ role: message.role, content: message.content });
-  }
-  if (result[0]?.role === 'assistant') {
-    result.unshift({ role: 'user', content: 'Continúa la conversación.' });
-  }
-  return result;
-}
-
-export function toAnthropic(messages) {
-  const system = messages
-    .filter(message => message.role === 'system')
-    .map(message => message.content)
-    .join('\n\n')
-    .trim();
-  const conversation = coalesceRoles(
-    messages.filter(message => message.role === 'user' || message.role === 'assistant')
-  );
-  return { system, messages: conversation };
-}
-
-export function toChatMessages(messages) {
-  const system = messages
-    .filter(message => message.role === 'system')
-    .map(message => message.content)
-    .join('\n\n')
-    .trim();
-  const conversation = coalesceRoles(
-    messages.filter(message => message.role !== 'system')
-  );
-  return system ? [{ role: 'system', content: system }, ...conversation] : conversation;
-}
-
-export function resolveProvider(env) {
-  const configured = String(env?.PROVIDER || '').toLowerCase();
-  if (configured === 'workers-ai' || configured === 'anthropic') return configured;
-  return env?.AI ? 'workers-ai' : 'anthropic';
-}
 
 function corsHeaders(origin, allowed) {
   const headers = {
@@ -128,11 +62,14 @@ async function isRateLimited(env, ip, prefix = 'rl', limitOverride) {
 
 async function handleChat(request, env, cors) {
   const provider = resolveProvider(env);
-  if (provider === 'workers-ai' && !env.AI) {
-    return json({ error: 'server_not_configured' }, 500, cors);
-  }
-  if (provider === 'anthropic' && !env.ANTHROPIC_API_KEY) {
-    return json({ error: 'server_not_configured' }, 500, cors);
+  const ready = {
+    'workers-ai': Boolean(env.AI),
+    anthropic: Boolean(env.ANTHROPIC_API_KEY),
+    groq: Boolean(env.GROQ_API_KEY),
+    openrouter: Boolean(env.OPENROUTER_API_KEY)
+  };
+  if (!ready[provider]) {
+    return json({ error: 'server_not_configured', provider }, 500, cors);
   }
 
   const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
@@ -155,7 +92,88 @@ async function handleChat(request, env, cors) {
   if (provider === 'workers-ai') {
     return runWorkersAI(messages, env, cors);
   }
-  return runAnthropic(messages, env, cors);
+  if (provider === 'anthropic') {
+    return runAnthropic(messages, env, cors);
+  }
+  if (provider === 'groq') {
+    return runOpenAICompatible(messages, env, cors, {
+      endpoint: 'https://api.groq.com/openai/v1/chat/completions',
+      apiKey: env.GROQ_API_KEY,
+      model: String(env.MODEL || DEFAULT_GROQ_MODEL)
+    });
+  }
+
+  const openRouterModel = String(env.MODEL || DEFAULT_OPENROUTER_MODEL);
+  if (!openRouterModel.endsWith(':free') && openRouterModel !== 'openrouter/free') {
+    return json({ error: 'free_model_required' }, 400, cors);
+  }
+  return runOpenAICompatible(messages, env, cors, {
+    endpoint: 'https://openrouter.ai/api/v1/chat/completions',
+    apiKey: env.OPENROUTER_API_KEY,
+    model: openRouterModel,
+    extraHeaders: {
+      'HTTP-Referer': 'https://jordanbv1.github.io/grandande',
+      'X-Title': 'Grandande'
+    }
+  });
+}
+
+function extractChatText(data) {
+  const content = data?.choices?.[0]?.message?.content;
+  if (typeof content === 'string') return content.trim();
+  if (Array.isArray(content)) {
+    return content.map(part => typeof part === 'string' ? part : part?.text || '').join('').trim();
+  }
+  return '';
+}
+
+async function runOpenAICompatible(messages, env, cors, { endpoint, apiKey, model, extraHeaders = {} }) {
+  const maxTokens = Math.min(2048, Math.max(128, Number(env.MAX_TOKENS || 1200) || 1200));
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS);
+
+  try {
+    const upstream = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiKey}`,
+        ...extraHeaders
+      },
+      body: JSON.stringify({
+        model,
+        messages: toChatMessages(messages),
+        max_tokens: maxTokens,
+        temperature: Number(env.TEMPERATURE || 0.4) || 0.4
+      }),
+      signal: controller.signal
+    });
+
+    const data = await upstream.json().catch(() => ({}));
+    if (!upstream.ok) {
+      console.warn('Error del proveedor OpenAI-compatible:', upstream.status);
+      return json({ error: 'upstream_error', status: upstream.status }, 502, cors);
+    }
+
+    const text = extractChatText(data);
+    if (!text) return json({ error: 'empty_response' }, 502, cors);
+
+    return json({
+      id: data.id || crypto.randomUUID(),
+      model: data.model || model,
+      choices: [{
+        index: 0,
+        message: { role: 'assistant', content: text },
+        finish_reason: data.choices?.[0]?.finish_reason || 'stop'
+      }],
+      usage: data.usage || null
+    }, 200, cors);
+  } catch (error) {
+    const timeout = error?.name === 'AbortError';
+    return json({ error: timeout ? 'timeout' : 'upstream_unreachable' }, 504, cors);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 function extractWorkersText(data) {
@@ -320,16 +338,23 @@ export default {
 
     if (url.pathname === '/health' && request.method === 'GET') {
       const provider = resolveProvider(env);
-      const model = provider === 'workers-ai'
-        ? (env.MODEL || DEFAULT_WORKERS_MODEL)
-        : (env.MODEL || DEFAULT_ANTHROPIC_MODEL);
+      const defaults = {
+        'workers-ai': DEFAULT_WORKERS_MODEL,
+        anthropic: DEFAULT_ANTHROPIC_MODEL,
+        groq: DEFAULT_GROQ_MODEL,
+        openrouter: DEFAULT_OPENROUTER_MODEL
+      };
+      const ready = {
+        'workers-ai': Boolean(env.AI),
+        anthropic: Boolean(env.ANTHROPIC_API_KEY),
+        groq: Boolean(env.GROQ_API_KEY),
+        openrouter: Boolean(env.OPENROUTER_API_KEY)
+      };
       return json({
         ok: true,
         provider,
-        model,
-        configured: provider === 'workers-ai'
-          ? Boolean(env.AI)
-          : Boolean(env.ANTHROPIC_API_KEY)
+        model: env.MODEL || defaults[provider],
+        configured: ready[provider]
       }, 200, cors);
     }
 

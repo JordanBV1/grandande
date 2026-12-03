@@ -3,19 +3,33 @@ main = "index.js"
 compatibility_date = "2026-01-01"
 workers_dev = true
 
-# Workers AI: opción gratuita por defecto, sin clave externa.
-[ai]
-binding = "AI"
+# Workers AI sigue disponible como alternativa: descomenta este binding
+# y cambia PROVIDER a "workers-ai".
+# [ai]
+# binding = "AI"
 
 [vars]
-PROVIDER = "workers-ai"
-MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+PROVIDER = "groq"
+MODEL = "qwen/qwen3.8-27b"
 MAX_TOKENS = "1200"
 TEMPERATURE = "0.4"
 ALLOWED_ORIGIN = "https://jordanbv1.github.io,http://127.0.0.1:8080"
 RATE_LIMIT_PER_HOUR = "40"
 
-# Para usar Anthropic en lugar de Workers AI:
+# Claves: secretos de Wrangler, nunca en este archivo.
+#   npx wrangler secret put GROQ_API_KEY
+#   npx wrangler secret put OPENROUTER_API_KEY
+#
+# Para usar OpenRouter (solo modelos :free):
+#   PROVIDER = "openrouter"
+#   MODEL = "openrouter/free"  (o un modelo terminado en :free)
+# Revisa que tu workspace permita endpoints gratuitos; algunos guardrails los bloquean.
+#
+# Para usar Workers AI (sin clave externa):
+#   PROVIDER = "workers-ai"
+#   MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+#
+# Para usar Anthropic:
 #   PROVIDER = "anthropic"
 #   MODEL = "claude-sonnet-5-5"
 #   npx wrangler secret put ANTHROPIC_API_KEY
