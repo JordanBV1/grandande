@@ -48,8 +48,13 @@ export function progressBar(percent, label = 'Progreso') {
     'aria-label': label
   });
   const fill = el('span');
-  fill.style.width = value + '%';
+  fill.style.width = '0%';
   bar.appendChild(fill);
+  if (typeof requestAnimationFrame === 'function') {
+    requestAnimationFrame(() => { fill.style.width = value + '%'; });
+  } else {
+    fill.style.width = value + '%';
+  }
   return bar;
 }
 

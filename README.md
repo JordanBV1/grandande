@@ -29,7 +29,10 @@ servidor.
   nuevas con IA.
 - **Progreso** — acierto por asignatura, temas dominados, puntos débiles,
   historial de simulacros, logros y exportación de datos.
-- **Tema claro y oscuro**, diseño responsive y navegación accesible por teclado.
+- **Interfaz renovada** — barra lateral en escritorio, navegación inferior en
+  móvil, tema claro y oscuro, y animaciones con Motion.
+- **Accesibilidad** — navegación por teclado, foco visible y respeto a
+  `prefers-reduced-motion`.
 
 ## Cómo aprende el tutor
 
@@ -65,8 +68,11 @@ js/
   store.js              Estado, progreso y persistencia en localStorage
   srs.js                Repaso espaciado (SM-2 simplificado)
   learning-profile.js   Perfil del alumno que se inyecta en el tutor
+  motion.js             Envoltorio de Motion y animaciones de la interfaz
   utils.js              Utilidades de DOM, texto y fechas
   ui.js                 Componentes de interfaz reutilizables
+  vendor/
+    motion.js           Build UMD de Motion (servido sin bundler)
   data/
     exercises.js        Banco de ejercicios (datos puros)
     flashcards.js       Mazos iniciales
@@ -93,10 +99,34 @@ tests/                  Pruebas con el runner integrado de Node
   orientativa: las materias concretas dependen de la comunidad autónoma y del
   centro.
 
+## Diseño y animaciones
+
+La interfaz usa un sistema visual propio (tokens en `css/tokens.css`): barra
+lateral en escritorio, navegación inferior en móvil, tarjetas tintadas, tema
+claro y oscuro y tipografía con jerarquía marcada.
+
+Las transiciones y microinteracciones usan [Motion](https://motion.dev). El
+build UMD se sirve desde `js/vendor/motion.js`, así que **no hay bundler**: el
+sitio sigue siendo estático. `js/motion.js` envuelve la API y desactiva las
+animaciones con `prefers-reduced-motion`.
+
+Para actualizar Motion:
+
+```bash
+npm install motion@latest
+npm run vendor:motion
+```
+
+`node_modules/` está ignorado; solo se versiona `js/vendor/motion.js`.
+
+El kit opcional `npx motion-ai` instala la skill y el MCP de Motion en los
+agentes de código. Es interactivo y no es necesario para ejecutar la app.
+
 ## Ejecutar en local
 
 La app usa módulos ES, así que necesita un servidor local (no funciona abriendo
-`index.html` con `file://`).
+`index.html` con `file://`). No hace falta instalar dependencias para ejecutarla:
+Motion ya está vendorizado.
 
 ```bash
 python -m http.server 8080 --bind 127.0.0.1
@@ -204,9 +234,9 @@ descarga ese archivo.
 
 Implementado en esta versión: arquitectura modular, cursos y asignaturas,
 banco de ejercicios con seis modalidades, simulacro EBAU, corrección con IA de
-desarrollo, tarjetas con repaso espaciado, progreso, logros, Pomodoro, tema
-claro/oscuro, memoria adaptativa del tutor, recuperación de contenido, feedback
-y proxy opcional con clave del dueño. Incluye 33 pruebas automatizadas.
+desarrollo, tarjetas con repaso espaciado, progreso, logros, Pomodoro, memoria
+adaptativa del tutor, recuperación de contenido, feedback, proxy opcional con
+clave del dueño y rediseño visual con Motion. Incluye 33 pruebas automatizadas.
 
 Pendiente o mejorable:
 

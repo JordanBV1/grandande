@@ -1,13 +1,14 @@
-/* Sistema de diseño: tokens de color, tipografía, espacio y forma. */
+/* Sistema de diseño Grandande: color, tipografía, espacio y forma. */
 :root {
-  --font-sans: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font-sans: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, "Cascadia Code", "SF Mono", Consolas, monospace;
 
-  --step--1: clamp(0.78rem, 0.75rem + 0.15vw, 0.85rem);
-  --step-0: clamp(0.95rem, 0.92rem + 0.2vw, 1.02rem);
-  --step-1: clamp(1.1rem, 1rem + 0.45vw, 1.28rem);
-  --step-2: clamp(1.3rem, 1.15rem + 0.8vw, 1.65rem);
-  --step-3: clamp(1.6rem, 1.3rem + 1.5vw, 2.2rem);
+  --step--1: clamp(0.78rem, 0.75rem + 0.12vw, 0.85rem);
+  --step-0: clamp(0.96rem, 0.93rem + 0.16vw, 1.03rem);
+  --step-1: clamp(1.12rem, 1.04rem + 0.35vw, 1.3rem);
+  --step-2: clamp(1.4rem, 1.2rem + 0.85vw, 1.85rem);
+  --step-3: clamp(1.9rem, 1.45rem + 2.1vw, 2.9rem);
 
   --space-1: 0.25rem;
   --space-2: 0.5rem;
@@ -17,61 +18,90 @@
   --space-6: 2rem;
   --space-7: 3rem;
 
-  --radius-sm: 8px;
-  --radius: 12px;
-  --radius-lg: 18px;
+  --radius-sm: 10px;
+  --radius: 14px;
+  --radius-lg: 22px;
+  --radius-xl: 30px;
   --radius-pill: 999px;
 
-  --brand-red: #c60b1e;
-  --brand-gold: #e8b13c;
-  --accent: var(--brand-gold);
-  --accent-contrast: #1a1205;
-  --ok: #2fbf71;
-  --ok-soft: rgba(47, 191, 113, 0.15);
-  --warn: #e8a13c;
-  --warn-soft: rgba(232, 161, 60, 0.15);
-  --bad: #e5484d;
-  --bad-soft: rgba(229, 72, 77, 0.15);
+  --brand-red: #d7263d;
+  --brand-gold: #f0a500;
+  --brand-indigo: #4f5bd5;
+  --brand-mint: #109c7f;
+  --accent: var(--brand-red);
+  --accent-2: var(--brand-indigo);
+  --accent-contrast: #ffffff;
+  --accent-soft: rgba(215, 38, 61, 0.1);
 
-  --focus-ring: 0 0 0 3px var(--panel), 0 0 0 6px var(--accent);
-  --max-width: 1040px;
+  --ok: #109c7f;
+  --ok-soft: rgba(16, 156, 127, 0.12);
+  --warn: #c47b00;
+  --warn-soft: rgba(240, 165, 0, 0.14);
+  --bad: #d7263d;
+  --bad-soft: rgba(215, 38, 61, 0.12);
+
+  --focus-ring: 0 0 0 3px var(--panel), 0 0 0 6px var(--brand-indigo);
+  --max-width: 1180px;
+  --sidebar-width: 252px;
   --header-height: 64px;
-}
+  --bottom-nav-height: 72px;
 
-html[data-theme="dark"] {
-  --bg: #0e1524;
-  --bg-soft: #111a2e;
-  --panel: #16203a;
-  --panel-2: #1d2a4a;
-  --panel-3: #25345a;
-  --text: #e9edf6;
-  --text-strong: #ffffff;
-  --muted: #9fb0cf;
-  --border: #2a3a5f;
-  --border-strong: #3a4d78;
-  --user-bubble: #274b8f;
-  --user-text: #ffffff;
-  --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
-  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.25);
-  --grid-line: rgba(232, 177, 60, 0.08);
+  --tint-1: #fdeee6;
+  --tint-2: #e8f6ee;
+  --tint-3: #ecebff;
+  --tint-4: #fff4d6;
 }
 
 html[data-theme="light"] {
-  --bg: #f4f6fb;
-  --bg-soft: #eef1f8;
-  --panel: #ffffff;
-  --panel-2: #f4f7fd;
-  --panel-3: #eaf0fb;
-  --text: #1b2740;
-  --text-strong: #0e1524;
-  --muted: #5b6b8c;
-  --border: #d7deea;
-  --border-strong: #b9c6dd;
-  --user-bubble: #dbe7ff;
-  --user-text: #16203a;
-  --shadow: 0 10px 30px rgba(22, 32, 58, 0.1);
-  --shadow-sm: 0 2px 8px rgba(22, 32, 58, 0.08);
-  --grid-line: rgba(198, 11, 30, 0.06);
+  --bg: #f7f3ea;
+  --bg-soft: #efe8da;
+  --panel: #fffdf9;
+  --panel-2: #f6f1e6;
+  --panel-3: #ece3d3;
+  --text: #202638;
+  --text-strong: #0d1220;
+  --muted: #5f6a82;
+  --border: #e6ddcc;
+  --border-strong: #cfc3ad;
+  --user-bubble: #dbe4ff;
+  --user-text: #17203a;
+  --shadow: 0 18px 50px rgba(32, 38, 56, 0.12);
+  --shadow-sm: 0 4px 16px rgba(32, 38, 56, 0.06);
+  --grid-line: rgba(215, 38, 61, 0.05);
+  --accent: var(--brand-red);
+  --accent-soft: rgba(215, 38, 61, 0.09);
+  --ok: #0b8a70;
+  --warn: #a86800;
+}
+
+html[data-theme="dark"] {
+  --bg: #0b1020;
+  --bg-soft: #0f1527;
+  --panel: #141b2e;
+  --panel-2: #1a2338;
+  --panel-3: #222d47;
+  --text: #e9eef9;
+  --text-strong: #ffffff;
+  --muted: #9aa7c4;
+  --border: #27324c;
+  --border-strong: #3a4768;
+  --user-bubble: #2a3d7a;
+  --user-text: #ffffff;
+  --shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+  --shadow-sm: 0 4px 18px rgba(0, 0, 0, 0.3);
+  --grid-line: rgba(240, 165, 0, 0.06);
+  --accent: var(--brand-gold);
+  --accent-soft: rgba(240, 165, 0, 0.14);
+  --ok: #2fbf9f;
+  --ok-soft: rgba(47, 191, 159, 0.14);
+  --warn: #e8b13c;
+  --warn-soft: rgba(232, 177, 60, 0.14);
+  --bad: #ff6b7a;
+  --bad-soft: rgba(255, 107, 122, 0.14);
+  --tint-1: #2a1e22;
+  --tint-2: #132a22;
+  --tint-3: #1b1c3a;
+  --tint-4: #2b2413;
 }
 
 @media (prefers-contrast: more) {
