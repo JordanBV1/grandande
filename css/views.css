@@ -137,6 +137,26 @@
 }
 .msg.user .body code { background: rgba(0, 0, 0, 0.18); }
 
+.msg-feedback {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+.msg-feedback .small { color: var(--muted); }
+.feedback-btn {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  border-radius: var(--radius-pill);
+  padding: 2px 9px;
+  font-size: 0.72rem;
+  line-height: 1.4;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+.feedback-btn:hover { border-color: var(--accent); color: var(--text); }
+
 .typing { display: inline-flex; gap: 4px; align-items: center; }
 .typing span {
   width: 7px; height: 7px; border-radius: 50%;

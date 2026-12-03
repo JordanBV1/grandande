@@ -1,0 +1,26 @@
+name = "grandande-api"
+main = "index.js"
+compatibility_date = "2026-01-01"
+workers_dev = true
+
+[vars]
+MODEL = "claude-sonnet-5-5"
+MAX_TOKENS = "1200"
+ALLOWED_ORIGIN = "https://jordanbv1.github.io,http://127.0.0.1:8080"
+RATE_LIMIT_PER_HOUR = "40"
+
+# La clave del dueño se guarda como secreto, nunca en este archivo:
+#   npx wrangler secret put ANTHROPIC_API_KEY
+#
+# KV opcional para límites por IP y feedback:
+#   npx wrangler kv namespace create RATE_LIMIT
+#   npx wrangler kv namespace create FEEDBACK
+# Pega los ids devueltos y descomenta:
+#
+# [[kv_namespaces]]
+# binding = "RATE_LIMIT"
+# id = "REEMPLAZA_CON_EL_ID"
+#
+# [[kv_namespaces]]
+# binding = "FEEDBACK"
+# id = "REEMPLAZA_CON_EL_ID"
