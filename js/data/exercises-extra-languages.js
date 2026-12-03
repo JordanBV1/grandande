@@ -1,0 +1,136 @@
+/* Ejercicios adicionales de Lengua Castellana y Literatura e Inglés. */
+let mcIndex = 0;
+
+function mc(id, subject, courses, topic, unit, difficulty, competency, prompt, correct, distractors, explanation, steps = []) {
+  const options = [correct, ...distractors];
+  const position = mcIndex++ % 4;
+  options.splice(position, 0, options.shift());
+  return { id, subject, courses, topic, unit, difficulty, type: 'mc', competency, prompt, options, answer: position, explanation, steps };
+}
+
+function tf(id, subject, courses, topic, unit, difficulty, competency, prompt, answer, explanation, steps = []) {
+  return { id, subject, courses, topic, unit, difficulty, type: 'tf', competency, prompt, answer, explanation, steps };
+}
+
+function short(id, subject, courses, topic, unit, difficulty, competency, prompt, accept, explanation, steps = []) {
+  return { id, subject, courses, topic, unit, difficulty, type: 'short', competency, prompt, accept: accept.map(String), answer: String(accept[0]), explanation, steps };
+}
+
+const BACH = ['bach1', 'bach2'];
+
+export const LANGUAGES_EXTRA = [
+  /* ---------------- Lengua ---------------- */
+  mc('hl-01', 'lengua', BACH, 'Literatura', 'Figuras literarias', 1, 'Análisis literario',
+    '¿Qué figura literaria aparece en «¡Te lo he dicho un millón de veces!»?',
+    'Hipérbole', ['Metáfora', 'Personificación', 'Antítesis'],
+    'La hipérbole es una exageración deliberada que no debe interpretarse literalmente.'),
+  mc('hl-02', 'lengua', BACH, 'Literatura', 'Figuras literarias', 1, 'Análisis literario',
+    '¿Qué figura literaria aparece en «El viento susurraba entre los árboles»?',
+    'Personificación', ['Hipérbole', 'Metáfora', 'Símil'],
+    'Se atribuye una acción humana (susurrar) a un ser inanimado (el viento).'),
+  mc('hl-03', 'lengua', BACH, 'Literatura', 'Figuras literarias', 2, 'Análisis literario',
+    '¿Qué figura literaria aparece en «Es tan corto el amor y tan largo el olvido»?',
+    'Antítesis', ['Anáfora', 'Hipérbole', 'Metáfora'],
+    'La antítesis enfrenta dos ideas de significado opuesto: corto/largo, amor/olvido.'),
+  mc('hl-04', 'lengua', BACH, 'Sintaxis', 'Complementos del verbo', 1, 'Comprensión lingüística',
+    '¿Cuál es el complemento directo de «Compré un libro ayer»?',
+    'un libro', ['ayer', 'Compré', 'No tiene complemento directo'],
+    '«Un libro» recibe directamente la acción de comprar; se puede sustituir por «lo».'),
+  mc('hl-05', 'lengua', BACH, 'Sintaxis', 'Complementos del verbo', 2, 'Comprensión lingüística',
+    '¿Cuál es el complemento indirecto de «Entregué el trabajo al profesor»?',
+    'al profesor', ['el trabajo', 'Entregué', 'No tiene complemento indirecto'],
+    '«Al profesor» es el destinatario de la acción; se puede sustituir por «le».'),
+  mc('hl-06', 'lengua', BACH, 'Sintaxis', 'Atributo', 1, 'Comprensión lingüística',
+    '¿Cuál es el atributo de «María está cansada»?',
+    'cansada', ['María', 'está', 'No tiene atributo'],
+    'Con el verbo copulativo «estar», «cansada» atribuye una cualidad al sujeto.'),
+  mc('hl-07', 'lengua', BACH, 'Literatura', 'Novela picaresca', 2, 'Análisis literario',
+    '¿Qué rasgo define la novela picaresca?',
+    'Narrador protagonista de origen humilde y tono realista',
+    ['Ambientación fantástica y personajes mitológicos', 'Protagonista de la nobleza', 'Uso exclusivo del verso endecasílabo'],
+    'El Lazarillo de Tormes inaugura el género: un pícaro narra su vida al servicio de distintos amos.'),
+  mc('hl-08', 'lengua', BACH, 'Literatura', 'Romanticismo', 1, 'Análisis literario',
+    '¿Qué autor es representativo del Romanticismo español?',
+    'Gustavo Adolfo Bécquer', ['Antonio Machado', 'Miguel de Cervantes', 'Federico García Lorca'],
+    'Bécquer cultiva la poesía intimista y la leyenda romántica.'),
+  mc('hl-09', 'lengua', BACH, 'Literatura', 'Generación del 27', 2, 'Análisis literario',
+    '¿Qué autor pertenece a la Generación del 27?',
+    'Rafael Alberti', ['Gustavo Adolfo Bécquer', 'Miguel de Unamuno', 'Ramón María del Valle-Inclán'],
+    'Alberti forma parte del grupo del 27, junto a Lorca, Salinas, Guillén o Cernuda.'),
+  mc('hl-10', 'lengua', BACH, 'Literatura', 'Teatro español', 2, 'Análisis literario',
+    '¿Quién escribió «Luces de bohemia»?',
+    'Ramón María del Valle-Inclán', ['Federico García Lorca', 'Antonio Buero Vallejo', 'Enrique Jardiel Poncela'],
+    'Valle-Inclán creó el esperpento en «Luces de bohemia».'),
+  mc('hl-11', 'lengua', BACH, 'Tipología textual', 'Tipos de texto', 1, 'Comprensión lingüística',
+    'Un texto que explica cómo montar un mueble es principalmente…',
+    'instructivo', ['argumentativo', 'narrativo', 'descriptivo'],
+    'El texto instructivo da pasos ordenados para realizar una tarea.'),
+  mc('hl-12', 'lengua', BACH, 'Ortografía', 'Sino / si no', 1, 'Comprensión lingüística',
+    'Completa: «No es tonto, ___ que es distraído».',
+    'sino', ['si no', 'porque', 'por qué'],
+    '«Sino» se escribe junto cuando equivale a «pero»; «si no» separa la conjunción condicional y el adverbio.'),
+  mc('hl-13', 'lengua', BACH, 'Ortografía', 'Por qué / porque', 1, 'Comprensión lingüística',
+    'Completa: «No sé ___ no vino».',
+    'por qué', ['porque', 'porqué', 'por que'],
+    '«Por qué» introduce una interrogación directa o indirecta; «porque» introduce una causa.'),
+  tf('hl-14', 'lengua', BACH, 'Expresión escrita', 'El resumen', 1, 'Expresión escrita',
+    'El resumen de un texto debe incluir la opinión personal del lector.', false,
+    'Un resumen recoge las ideas esenciales del texto sin añadir valoraciones personales.'),
+  mc('hl-15', 'lengua', BACH, 'Comprensión lectora', 'Tema y argumento', 1, 'Comprensión lingüística',
+    '¿Qué es el tema de un texto?',
+    'La idea central que se desarrolla', ['El número de párrafos', 'La primera frase del texto', 'La opinión del autor'],
+    'El tema es la idea global; el argumento es la sucesión de hechos.'),
+  tf('hl-16', 'lengua', BACH, 'Literatura', 'Métrica', 2, 'Análisis literario',
+    'Un verso endecasílabo tiene once sílabas métricas.', true,
+    'El endecasílabo es un verso de arte mayor con once sílabas métricas.'),
+
+  /* ---------------- Inglés ---------------- */
+  mc('hi-01', 'ingles', BACH, 'Grammar', 'Present perfect', 1, 'Comunicación en lengua extranjera',
+    'I ___ never been to London.', 'have', ['has', 'had', 'am'],
+    'Con «I» se usa «have» en el present perfect: I have been.'),
+  mc('hi-02', 'ingles', BACH, 'Grammar', 'Past simple', 1, 'Comunicación en lengua extranjera',
+    'She ___ yesterday.', 'left', ['has left', 'leaves', 'leaving'],
+    'Con «yesterday» se usa el past simple: she left.'),
+  mc('hi-03', 'ingles', BACH, 'Grammar', 'Passive voice', 2, 'Comunicación en lengua extranjera',
+    'The book ___ by Cervantes.', 'was written', ['wrote', 'has wrote', 'is writing'],
+    'La pasiva se forma con be + participio: was written.'),
+  mc('hi-04', 'ingles', BACH, 'Grammar', 'Reported speech', 2, 'Comunicación en lengua extranjera',
+    'He said he ___ tired.', 'was', ['is', 'were', 'be'],
+    'En estilo indirecto, el presente pasa a pasado: he said he was tired.'),
+  mc('hi-05', 'ingles', BACH, 'Grammar', 'First conditional', 2, 'Comunicación en lengua extranjera',
+    'If it rains tomorrow, I ___ at home.', 'will stay', ['stayed', 'would stay', 'stay'],
+    'El primer condicional usa if + presente y will + infinitivo.'),
+  mc('hi-06', 'ingles', BACH, 'Grammar', 'Third conditional', 3, 'Comunicación en lengua extranjera',
+    'If I had known, I ___ you.', 'would have told', ['would tell', 'had told', 'told'],
+    'El tercer condicional usa if + past perfect y would have + participio.'),
+  mc('hi-07', 'ingles', BACH, 'Grammar', 'Relative clauses', 2, 'Comunicación en lengua extranjera',
+    'The woman ___ lives next door is a doctor.', 'who', ['which', 'whose', 'where'],
+    '«Who» se usa para personas como sujeto de la oración relativa.'),
+  mc('hi-08', 'ingles', BACH, 'Grammar', 'Modals', 1, 'Comunicación en lengua extranjera',
+    'You ___ wear a seatbelt.', 'must', ['mustn\'t', 'can\'t', 'might not'],
+    '«Must» expresa obligación; «mustn\'t» expresa prohibición.'),
+  mc('hi-09', 'ingles', BACH, 'Grammar', 'Gerunds', 1, 'Comunicación en lengua extranjera',
+    'I enjoy ___ books.', 'reading', ['read', 'to read', 'reads'],
+    '«Enjoy» va seguido de gerundio: enjoy reading.'),
+  mc('hi-10', 'ingles', BACH, 'Adjectives', 'Comparatives', 1, 'Comunicación en lengua extranjera',
+    'This exam is ___ than the last one.', 'easier', ['easy', 'more easy', 'easiest'],
+    'El comparativo de «easy» es «easier».'),
+  mc('hi-11', 'ingles', BACH, 'Adjectives', 'Superlatives', 1, 'Comunicación en lengua extranjera',
+    'It\'s ___ film I\'ve ever seen.', 'the best', ['better', 'the better', 'best'],
+    'El superlativo de «good» es «the best».'),
+  mc('hi-12', 'ingles', BACH, 'Grammar', 'Prepositions', 1, 'Comunicación en lengua extranjera',
+    'I\'m interested ___ science.', 'in', ['on', 'at', 'for'],
+    'La expresión correcta es «interested in».'),
+  mc('hi-13', 'ingles', BACH, 'Vocabulary', 'Phrasal verbs', 1, 'Comunicación en lengua extranjera',
+    'What does «give up» mean?', 'dejar de hacer algo o rendirse', ['levantar algo', 'entregar algo', 'recoger algo'],
+    '«Give up» significa abandonar una actividad o rendirse.'),
+  mc('hi-14', 'ingles', BACH, 'Vocabulary', 'Environment', 1, 'Comunicación en lengua extranjera',
+    'What does «environment» mean?', 'medio ambiente', ['entorno social', 'urbanismo', 'naturaleza salvaje'],
+    '«Environment» se traduce como medio ambiente.'),
+  mc('hi-15', 'ingles', BACH, 'Vocabulary', 'False friends', 2, 'Comunicación en lengua extranjera',
+    'What does «actually» mean?', 'en realidad', ['actualmente', 'finalmente', 'exactamente'],
+    '«Actually» significa «en realidad»; «actualmente» se traduce como «currently».'),
+  tf('hi-16', 'ingles', BACH, 'Grammar', 'Present perfect', 1, 'Comunicación en lengua extranjera',
+    '«I have seen that film last week» is correct.', false,
+    'Con «last week» se usa el past simple: I saw that film last week.')
+];

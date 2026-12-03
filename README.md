@@ -18,10 +18,11 @@ servidor.
 - **Tutor IA** — conversación con contexto de curso y asignatura, memoria del
   progreso (temas débiles y fallos recientes), material de referencia del banco,
   acciones rápidas y valoración de respuestas. Avisa de sus límites.
-- **Practicar** — banco de ejercicios por curso, asignatura, tema y dificultad.
-  Tipos admitidos: opción múltiple, verdadero/falso, respuesta corta, completar,
-  relacionar y desarrollo. Cada ejercicio incluye explicación, procedimiento y
-  competencia; las respuestas abiertas se pueden corregir con IA o autoevaluar.
+- **Practicar** — banco de más de 400 ejercicios por curso, asignatura, tema y
+  dificultad. Tipos admitidos: opción múltiple, verdadero/falso, respuesta corta,
+  completar, relacionar y desarrollo. Cada ejercicio incluye explicación,
+  procedimiento y competencia; las respuestas abiertas se pueden corregir con IA
+  o autoevaluar. Los selectores muestran solo las cantidades realmente disponibles.
 - **Simulacro EBAU** — examen cronometrado de 1.º o 2.º de Bachillerato, con
   navegación entre preguntas, corrección automática, análisis por temas y
   corrección de desarrollo con IA.
@@ -92,7 +93,9 @@ js/
   vendor/
     motion.js           Build UMD de Motion (servido sin bundler)
   data/
-    exercises.js        Banco de ejercicios (datos puros)
+    exercises.js        Banco base y unión de todas las fuentes
+    exercises-extra-*.js  Contenido curado adicional
+    exercises-extra-generated.js  Ejercicios de cálculo generados
     flashcards.js       Mazos iniciales
   services/
     grading.js          Corrección de respuestas
@@ -109,9 +112,16 @@ tests/                  Pruebas con el runner integrado de Node
 
 ### Añadir contenido
 
-- **Ejercicios:** añade un objeto a `js/data/exercises.js`. No hace falta tocar
-  la interfaz; la vista de práctica y el simulacro lo detectan por `subject` y
-  `courses`.
+- **Ejercicios:** añade un objeto a `js/data/exercises.js` o a los archivos
+  `exercises-extra-*.js`. No hace falta tocar la interfaz; la vista de práctica y
+  el simulacro lo detectan por `subject` y `courses`.
+- **Ejercicios generados:** `scripts/generate-exercises.mjs` crea ejercicios de
+  cálculo con respuestas verificadas. Regenera con:
+
+  ```bash
+  npm run generate:exercises
+  ```
+
 - **Tarjetas:** añade entradas a `js/data/flashcards.js`.
 - **Asignaturas y cursos:** edita `js/curriculum.js`. La organización es
   orientativa: las materias concretas dependen de la comunidad autónoma y del
@@ -251,10 +261,11 @@ descarga ese archivo.
 ## Estado y próximos pasos
 
 Implementado en esta versión: arquitectura modular, cursos y asignaturas,
-banco de ejercicios con seis modalidades, simulacro EBAU, corrección con IA de
-desarrollo, tarjetas con repaso espaciado, progreso, logros, Pomodoro, memoria
-adaptativa del tutor, recuperación de contenido, feedback, proxy opcional con
-clave del dueño y rediseño visual con Motion. Incluye 33 pruebas automatizadas.
+banco ampliado a más de 400 ejercicios con seis modalidades, simulacro EBAU,
+corrección con IA de desarrollo, tarjetas con repaso espaciado, progreso,
+logros, Pomodoro, memoria adaptativa del tutor, recuperación de contenido,
+feedback, proxy opcional con clave del dueño y rediseño visual con Motion.
+Incluye 33 pruebas automatizadas.
 
 Pendiente o mejorable:
 

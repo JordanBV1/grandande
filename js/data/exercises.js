@@ -3,8 +3,13 @@
    Tipos: mc (opción múltiple), tf (verdadero/falso), short (respuesta corta),
    fill (completar), match (relacionar) y open (desarrollo, corrección manual o con IA).
    Los ejercicios son material de práctica propio, no exámenes oficiales. */
+import { GENERATED_EXTRA } from './exercises-extra-generated.js';
+import { LANGUAGES_EXTRA } from './exercises-extra-languages.js';
+import { SOCIAL_EXTRA } from './exercises-extra-social.js';
+import { ARTS_BIO_EXTRA } from './exercises-extra-arts-bio.js';
+import { ESO_EXTRA } from './exercises-extra-eso.js';
 
-export const EXERCISES = [
+const BASE_EXERCISES = [
   /* ---------------- Matemáticas (ESO) ---------------- */
   {
     id: 'mat-01', subject: 'matematicas', courses: ['eso1', 'eso2'],
@@ -1179,6 +1184,15 @@ export const EXERCISES = [
     explanation: 'La respuesta debe comparar, no solo enumerar definiciones.',
     steps: ['Racionalismo: razón, Descartes', 'Empirismo: experiencia, Hume', 'Diferencia central']
   }
+];
+
+export const EXERCISES = [
+  ...BASE_EXERCISES,
+  ...GENERATED_EXTRA,
+  ...LANGUAGES_EXTRA,
+  ...SOCIAL_EXTRA,
+  ...ARTS_BIO_EXTRA,
+  ...ESO_EXTRA
 ];
 
 export function exercisesFor(subjectId, courseId) {

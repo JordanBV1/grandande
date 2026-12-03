@@ -39,14 +39,20 @@ export function render(root, ctx) {
     session = null;
     clear(content);
     const subject = getSubject(subjectId);
-    const pool = exercisesFor(subjectId, courseId);
-    const topics = [...new Set(pool.map(item => item.topic))];
+    const allPool = exercisesFor(subjectId, courseId);
+    const pool = topicFilter ? allPool.filter(item => item.topic === topicFilter) : allPool;
+    const topics = [...new Set(allPool.map(item => item.topic))];
+    const maxCount = pool.length;
+    const defaultCount = Math.min(10, maxCount);
+    const countValues = [...new Set([...[5, 10, 15, 20].filter(n => n < maxCount), maxCount])]
+      .filter(n => n > 0)
+      .sort((a, b) => a - b);
 
     const countSelect = el('select', { 'aria-label': 'Número de ejercicios' },
-      el('option', { value: '5' }, '5 ejercicios'),
-      el('option', { value: '10', selected: true }, '10 ejercicios'),
-      el('option', { value: '15' }, '15 ejercicios'),
-      el('option', { value: '999' }, 'Todos los disponibles')
+      ...countValues.map(n => el('option', {
+        value: String(n),
+        selected: n === defaultCount
+      }, n === maxCount ? `Todos (${n})` : `${n} ejercicios`))
     );
     const difficultySelect = el('select', { 'aria-label': 'Dificultad' },
       el('option', { value: '0' }, 'Todas las dificultades'),
@@ -57,8 +63,9 @@ export function render(root, ctx) {
 
     const startBtn = el('button', {
       class: 'btn btn-primary', type: 'button',
+      disabled: maxCount === 0,
       onclick: () => start(subjectId, Number(countSelect.value), Number(difficultySelect.value), topicFilter)
-    }, 'Empezar a practicar');
+    }, maxCount === 0 ? 'Sin ejercicios' : 'Empezar a practicar');
 
     append(content,
       el('section', { class: 'card' },
@@ -83,7 +90,7 @@ export function render(root, ctx) {
             el('span', { class: 'muted' }, 'Tema'),
             el('select', {
               'aria-label': 'Tema',
-              onchange: event => { topicFilter = event.target.value; }
+              onchange: event => { topicFilter = event.target.value; renderSetup(); }
             },
               el('option', { value: '' }, 'Todos los temas'),
               ...topics.map(topic => el('option', { value: topic, selected: topic === topicFilter }, topic))
@@ -91,7 +98,10 @@ export function render(root, ctx) {
           )
         ) : null,
         topicFilter ? el('p', { class: 'small muted mt-2' }, `Filtrando por tema: ${topicFilter}`) : null,
-        el('div', { class: 'row mt-4' }, startBtn, el('span', { class: 'small muted' }, `${pool.length} ejercicios disponibles`))
+        el('div', { class: 'row mt-4' }, startBtn, el('span', { class: 'small muted' },
+          maxCount === 0
+            ? 'No hay ejercicios con este filtro'
+            : `${maxCount} ${maxCount === 1 ? 'ejercicio disponible' : 'ejercicios disponibles'}${topicFilter ? ' en este tema' : ''}`))
       ),
       pool.length === 0 ? emptyState({
         icon: '🧩',
@@ -103,13 +113,9 @@ export function render(root, ctx) {
   }
 
   function start(id, count, difficulty, topic) {
-    const all = exercisesFor(id, courseId);
-    let pool = all;
+    let pool = exercisesFor(id, courseId);
     if (difficulty) pool = pool.filter(item => item.difficulty === difficulty);
-    if (topic) {
-      const filtered = pool.filter(item => item.topic === topic);
-      if (filtered.length) pool = filtered;
-    }
+    if (topic) pool = pool.filter(item => item.topic === topic);
     if (!pool.length) {
       toast('No hay ejercicios con esos filtros. Prueba otras opciones.', 'bad');
       return;
