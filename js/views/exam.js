@@ -25,6 +25,8 @@ export function render(root, ctx) {
   let examCourseId = isBachillerato(ctx.courseId()) ? ctx.courseId() : 'bach2';
 
   let examSubjectId = ctx.route.params.subject || '';
+  let examDuration = 90;
+  let examCount = 12;
   const available = () => subjectsForCourse(examCourseId).filter(subject => poolFor(subject.id).length > 0);
   if (!available().some(subject => subject.id === examSubjectId)) examSubjectId = available()[0]?.id || '';
 
@@ -66,21 +68,34 @@ export function render(root, ctx) {
       renderSetup();
     });
 
+    const maxQuestions = poolFor(examSubjectId).length;
+    const countValues = [...new Set([...[8, 12, 20].filter(n => n < maxQuestions), maxQuestions])]
+      .filter(n => n > 0)
+      .sort((a, b) => a - b);
+    if (!countValues.includes(examCount)) {
+      examCount = countValues[countValues.length - 1] || 0;
+    }
+
     const durationSelect = el('select', { 'aria-label': 'Duración' },
-      el('option', { value: '30' }, '30 minutos'),
-      el('option', { value: '60' }, '60 minutos'),
-      el('option', { value: '90', selected: true }, '90 minutos')
+      el('option', { value: '30', selected: examDuration === 30 }, '30 minutos'),
+      el('option', { value: '60', selected: examDuration === 60 }, '60 minutos'),
+      el('option', { value: '90', selected: examDuration === 90 }, '90 minutos')
     );
+    durationSelect.addEventListener('change', () => { examDuration = Number(durationSelect.value); });
+
     const countSelect = el('select', { 'aria-label': 'Número de preguntas' },
-      el('option', { value: '8' }, '8 preguntas'),
-      el('option', { value: '12', selected: true }, '12 preguntas'),
-      el('option', { value: '20' }, '20 preguntas')
+      ...countValues.map(n => el('option', {
+        value: String(n),
+        selected: n === examCount
+      }, n === maxQuestions ? `${n} preguntas (todas)` : `${n} preguntas`))
     );
+    countSelect.addEventListener('change', () => { examCount = Number(countSelect.value); });
 
     const startBtn = el('button', {
       class: 'btn btn-primary', type: 'button',
-      onclick: () => startExam(examSubjectId, Number(durationSelect.value), Number(countSelect.value))
-    }, 'Empezar simulacro');
+      disabled: maxQuestions === 0,
+      onclick: () => startExam(examSubjectId, examDuration, examCount)
+    }, maxQuestions === 0 ? 'Sin preguntas disponibles' : 'Empezar simulacro');
 
     append(content,
       el('section', { class: 'card' },
@@ -95,7 +110,7 @@ export function render(root, ctx) {
           el('label', { class: 'row small' }, el('span', { class: 'muted' }, 'Asignatura'),
             el('select', {
               'aria-label': 'Asignatura',
-              onchange: event => { examSubjectId = event.target.value; }
+              onchange: event => { examSubjectId = event.target.value; renderSetup(); }
             },
               ...subjects.map(subject => el('option', {
                 value: subject.id, selected: subject.id === examSubjectId
@@ -108,7 +123,10 @@ export function render(root, ctx) {
           el('label', { class: 'row small' }, el('span', { class: 'muted' }, 'Preguntas'), countSelect)
         ),
         el('div', { class: 'row mt-4' }, startBtn,
-          el('span', { class: 'small muted' }, `${poolFor(examSubjectId).length} preguntas disponibles`)
+          el('span', { class: 'small muted' },
+            maxQuestions === 0
+              ? 'No hay preguntas para esta asignatura'
+              : `${maxQuestions} ${maxQuestions === 1 ? 'pregunta disponible' : 'preguntas disponibles'}`)
         ),
         el('div', { class: 'notice mt-4' },
           el('span', { 'aria-hidden': 'true' }, '⚠️'),
@@ -144,10 +162,14 @@ export function render(root, ctx) {
       toast('No hay preguntas para esa asignatura.', 'bad');
       return;
     }
+    const countToUse = Math.min(count, pool.length);
+    if (countToUse < count) {
+      toast(`Solo hay ${pool.length} preguntas disponibles; el simulacro tendrá ${countToUse}.`, 'ok');
+    }
     exam = {
       subjectId,
       courseId: examCourseId,
-      items: sample(pool, Math.min(count, pool.length)),
+      items: sample(pool, countToUse),
       answers: [],
       index: 0,
       startedAt: Date.now(),
