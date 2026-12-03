@@ -1,0 +1,125 @@
+/* Arranque de Grandande: enrutador, cabecera y tema. */
+import { COURSES, courseLabel } from './curriculum.js';
+import { createStore } from './store.js';
+import { render as renderHome } from './views/home.js';
+import { render as renderTutor } from './views/tutor.js';
+import { render as renderPractice } from './views/practice.js';
+import { render as renderExam } from './views/exam.js';
+import { render as renderFlashcards } from './views/flashcards.js';
+import { render as renderProgress } from './views/progress.js';
+
+const store = createStore();
+
+const VIEWS = {
+  inicio: { render: renderHome, title: 'Inicio' },
+  tutor: { render: renderTutor, title: 'Tutor IA' },
+  practicar: { render: renderPractice, title: 'Practicar' },
+  simulacro: { render: renderExam, title: 'Simulacro EBAU' },
+  tarjetas: { render: renderFlashcards, title: 'Tarjetas' },
+  progreso: { render: renderProgress, title: 'Mi progreso' }
+};
+
+const ctx = {
+  store,
+  route: { view: 'inicio', params: {} },
+  courseId: () => store.getState().settings.courseId,
+  courseLabel,
+  navigate
+};
+
+let cleanup = null;
+
+function parseHash() {
+  const raw = decodeURIComponent(window.location.hash.replace(/^#\/?/, '')) || 'inicio';
+  const [name, query] = raw.split('?');
+  const view = VIEWS[name] ? name : 'inicio';
+  const params = {};
+  if (query) new URLSearchParams(query).forEach((value, key) => { params[key] = value; });
+  return { view, params };
+}
+
+function navigate(view, params = {}) {
+  const query = new URLSearchParams(
+    Object.entries(params).filter(([, value]) => value !== null && value !== undefined && value !== '')
+  ).toString();
+  window.location.hash = '#/' + view + (query ? '?' + query : '');
+}
+
+function renderRoute(focus = false) {
+  if (cleanup) {
+    try { cleanup(); } catch (error) { console.warn('Error al limpiar la vista anterior.', error); }
+    cleanup = null;
+  }
+
+  const route = parseHash();
+  ctx.route = route;
+
+  for (const link of document.querySelectorAll('.app-nav a')) {
+    if (link.dataset.view === route.view) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+
+  const entry = VIEWS[route.view];
+  document.title = `${entry.title} · Grandande`;
+  const main = document.getElementById('main');
+  const result = entry.render(main, ctx);
+  cleanup = typeof result === 'function' ? result : null;
+
+  if (focus) main.focus({ preventScroll: true });
+}
+
+function setupCourseSelect() {
+  const select = document.getElementById('course-select');
+  if (!select) return;
+  select.replaceChildren(
+    ...COURSES.map(course => {
+      const option = document.createElement('option');
+      option.value = course.id;
+      option.textContent = course.label;
+      option.selected = course.id === store.getState().settings.courseId;
+      return option;
+    })
+  );
+  select.addEventListener('change', () => {
+    store.setCourse(select.value);
+    renderRoute();
+  });
+}
+
+function resolveTheme(theme) {
+  if (theme === 'light' || theme === 'dark') return theme;
+  return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+}
+
+function applyTheme(theme) {
+  const resolved = resolveTheme(theme);
+  document.documentElement.dataset.theme = resolved;
+  const button = document.getElementById('theme-toggle');
+  if (button) {
+    button.textContent = resolved === 'dark' ? '☀️' : '🌙';
+    button.setAttribute('aria-label', resolved === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro');
+  }
+}
+
+function setupTheme() {
+  applyTheme(store.getState().settings.theme);
+  const button = document.getElementById('theme-toggle');
+  button?.addEventListener('click', () => {
+    const next = resolveTheme(store.getState().settings.theme) === 'dark' ? 'light' : 'dark';
+    store.setTheme(next);
+    applyTheme(next);
+  });
+  window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => {
+    if (store.getState().settings.theme === 'auto') applyTheme('auto');
+  });
+}
+
+function boot() {
+  setupCourseSelect();
+  setupTheme();
+  if (!window.location.hash) window.history.replaceState(null, '', '#/inicio');
+  renderRoute();
+  window.addEventListener('hashchange', () => renderRoute(true));
+}
+
+boot();

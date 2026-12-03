@@ -1,312 +1,67 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-theme="dark">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Grandande — App de estudio con IA para España</title>
-<meta name="description" content="Grandande: app para estudiar específicamente en España. Repaso de asignaturas de ESO y Bachillerato y pruebas online estilo EBAU, con un tutor de inteligencia artificial.">
-<style>
-  :root{
-    --bg:#0e1524; --panel:#16203a; --panel2:#1d2a4a; --text:#e9edf6; --muted:#9fb0cf;
-    --accent:#e8b13c; --accent2:#c60b1e; --ok:#2fbf71; --bad:#e5484d; --border:#2a3a5f;
-    --user:#274b8f;
-  }
-  *{box-sizing:border-box; margin:0; padding:0}
-  body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); min-height:100vh; display:flex; flex-direction:column}
-  header{display:flex; align-items:center; gap:14px; padding:16px 22px; border-bottom:1px solid var(--border); background:var(--panel); flex-wrap:wrap}
-  .logo{width:48px; height:48px; border-radius:12px; background:linear-gradient(135deg,var(--accent2),var(--accent)); display:flex; align-items:center; justify-content:center; font-size:25px}
-  header h1{font-size:21px}
-  header p{color:var(--muted); font-size:13px; max-width:520px}
-  nav{display:flex; gap:8px; padding:14px 22px 0; max-width:920px; width:100%; margin:0 auto}
-  nav button{flex:1; background:var(--panel); color:var(--muted); border:1px solid var(--border); padding:11px; border-radius:10px; cursor:pointer; font-size:14px; font-weight:600}
-  nav button.active{color:var(--text); border-color:var(--accent); background:var(--panel2)}
-  .wrap{flex:1; display:flex; flex-direction:column; max-width:920px; width:100%; margin:0 auto; padding:16px}
-  section{display:none; flex-direction:column; flex:1}
-  section.active{display:flex}
-  /* Tutor */
-  #chat{flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:12px; padding:6px 2px 14px; min-height:280px}
-  .msg{max-width:84%; padding:12px 15px; border-radius:16px; line-height:1.55; font-size:15px; white-space:pre-wrap; word-wrap:break-word}
-  .msg.agent{background:var(--panel); border:1px solid var(--border); align-self:flex-start; border-bottom-left-radius:4px}
-  .msg.user{background:var(--user); align-self:flex-end; border-bottom-right-radius:4px}
-  .msg .who{display:block; font-size:11px; color:var(--muted); margin-bottom:5px; text-transform:uppercase; letter-spacing:.6px}
-  .typing{display:inline-flex; gap:4px}
-  .typing span{width:7px; height:7px; border-radius:50%; background:var(--muted); animation:b 1.2s infinite}
-  .typing span:nth-child(2){animation-delay:.15s}.typing span:nth-child(3){animation-delay:.3s}
-  @keyframes b{0%,80%,100%{opacity:.3}40%{opacity:1}}
-  form.send{display:flex; gap:10px; padding-top:12px}
-  #input{flex:1; background:var(--panel); border:1px solid var(--border); color:var(--text); border-radius:12px; padding:13px 15px; font-size:15px; resize:none; height:50px; font-family:inherit}
-  #input:focus{outline:none; border-color:var(--accent)}
-  button.primary{background:linear-gradient(135deg,var(--accent2),var(--accent)); color:#fff; border:none; border-radius:12px; padding:12px 22px; font-size:15px; cursor:pointer; font-weight:700}
-  button.primary:disabled{opacity:.5; cursor:default}
-  /* Repaso */
-  .grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:12px}
-  .card{background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:18px; cursor:pointer; text-align:left; color:var(--text)}
-  .card:hover{border-color:var(--accent)}
-  .card .ico{font-size:26px; margin-bottom:8px}
-  .card h3{font-size:16px; margin-bottom:4px}
-  .card p{color:var(--muted); font-size:13px; line-height:1.45}
-  .hint{color:var(--muted); font-size:14px; margin-bottom:14px; line-height:1.5}
-  /* Pruebas */
-  .quizbox{background:var(--panel); border:1px solid var(--border); border-radius:16px; padding:22px}
-  .quizbox .meta{display:flex; justify-content:space-between; color:var(--muted); font-size:13px; margin-bottom:12px}
-  .quizbox h3{font-size:18px; line-height:1.45; margin-bottom:16px}
-  .opt{display:block; width:100%; text-align:left; background:var(--panel2); color:var(--text); border:1px solid var(--border); border-radius:10px; padding:12px 14px; margin-bottom:9px; cursor:pointer; font-size:15px}
-  .opt:hover{border-color:var(--accent)}
-  .opt.correct{border-color:var(--ok); background:rgba(47,191,113,.15)}
-  .opt.wrong{border-color:var(--bad); background:rgba(229,72,77,.15)}
-  .opt:disabled{cursor:default; opacity:.85}
-  .explain{color:var(--muted); font-size:14px; line-height:1.5; margin:10px 0 4px; min-height:20px}
-  .bar{height:8px; background:var(--panel2); border-radius:99px; overflow:hidden; margin-bottom:16px}
-  .bar div{height:100%; background:linear-gradient(90deg,var(--accent2),var(--accent)); width:0%; transition:width .3s}
-  .score{font-size:20px; text-align:center; line-height:1.6}
-  footer{text-align:center; color:var(--muted); font-size:12px; padding:12px}
-  @media (max-width:560px){ .msg{max-width:94%} nav{padding:12px 12px 0} }
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Grandande — Estudia con IA · ESO, Bachillerato y EBAU</title>
+<meta name="description" content="Grandande: plataforma de estudio con tutor de inteligencia artificial, banco de ejercicios, simulacros EBAU, tarjetas y seguimiento del progreso para estudiantes de ESO y Bachillerato en España.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0e1524">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230e1524'/%3E%3Ctext x='32' y='45' font-size='34' text-anchor='middle'%3E%F0%9F%8E%93%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/components.css">
+<link rel="stylesheet" href="css/views.css">
+<script>
+/* Aplica el tema guardado antes del primer pintado para evitar destellos. */
+(function () {
+  try {
+    var saved = JSON.parse(localStorage.getItem('grandande.v2') || '{}');
+    var theme = saved && saved.settings && saved.settings.theme;
+    if (theme !== 'light' && theme !== 'dark') {
+      theme = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    }
+    document.documentElement.dataset.theme = theme;
+  } catch (e) { /* sin localStorage: se queda el tema por defecto */ }
+})();
+</script>
 </head>
 <body>
-<header>
-  <div class="logo">🎓</div>
-  <div>
-    <h1>Grandande — App de Estudio</h1>
-    <p>App para estudiar específicamente en España: repaso de asignaturas de ESO y Bachillerato y pruebas online estilo EBAU, con tutor de inteligencia artificial.</p>
+<a class="skip-link" href="#main">Saltar al contenido</a>
+
+<header class="app-header">
+  <div class="brand">
+    <div class="logo" aria-hidden="true">🎓</div>
+    <div class="brand-text">
+      <h1>Grandande</h1>
+      <p>Tutor IA · Ejercicios · EBAU</p>
+    </div>
+  </div>
+  <div class="header-actions">
+    <label class="select-wrap">
+      <span class="sr-only">Curso</span>
+      <select id="course-select" aria-label="Curso"></select>
+    </label>
+    <button id="theme-toggle" class="icon-btn" type="button" aria-label="Cambiar a tema claro" title="Cambiar tema">🌙</button>
   </div>
 </header>
 
-<nav>
-  <button id="tab-tutor" class="active" onclick="showTab('tutor')">🤖 Tutor IA</button>
-  <button id="tab-repaso" onclick="showTab('repaso')">📚 Repaso</button>
-  <button id="tab-pruebas" onclick="showTab('pruebas')">📝 Pruebas online</button>
+<nav class="app-nav" aria-label="Secciones de la aplicación">
+  <a href="#/inicio" data-view="inicio">Inicio</a>
+  <a href="#/tutor" data-view="tutor">Tutor IA</a>
+  <a href="#/practicar" data-view="practicar">Practicar</a>
+  <a href="#/simulacro" data-view="simulacro">Simulacro EBAU</a>
+  <a href="#/tarjetas" data-view="tarjetas">Tarjetas</a>
+  <a href="#/progreso" data-view="progreso">Progreso</a>
 </nav>
 
-<div class="wrap">
+<main id="main" class="app-main" tabindex="-1"></main>
 
-  <!-- TUTOR IA -->
-  <section id="sec-tutor" class="active">
-    <div id="chat"></div>
-    <form class="send" id="form">
-      <textarea id="input" placeholder="Pregúntale al tutor: un tema, un ejercicio, un resumen…" autocomplete="off"></textarea>
-      <button class="primary" id="send" type="submit">Enviar</button>
-    </form>
-  </section>
+<footer class="app-footer">
+  <p>Grandande · ESO · Bachillerato · EBAU</p>
+  <p class="app-footer-note">Material de práctica con IA. No sustituye a tu profesor ni a los exámenes oficiales.</p>
+</footer>
 
-  <!-- REPASO DE ASIGNATURAS -->
-  <section id="sec-repaso">
-    <p class="hint">Elige una asignatura y el tutor te hará un repaso guiado del temario de España: conceptos clave, resumen y preguntas de práctica. Puedes seguir preguntando en el chat.</p>
-    <div class="grid" id="subjects"></div>
-  </section>
-
-  <!-- PRUEBAS ONLINE -->
-  <section id="sec-pruebas">
-    <p class="hint">Pruebas online de práctica con corrección inmediata y explicación, con preguntas de las asignaturas de España (ESO, Bachillerato y EBAU).</p>
-    <div class="quizbox" id="quizbox"></div>
-  </section>
-
-</div>
-
-<footer>Grandande · App de estudio para España — ESO · Bachillerato · EBAU</footer>
-
-<script>
-/* ---------- Navegación ---------- */
-function showTab(name){
-  ['tutor','repaso','pruebas'].forEach(t=>{
-    document.getElementById('sec-'+t).classList.toggle('active', t===name);
-    document.getElementById('tab-'+t).classList.toggle('active', t===name);
-  });
-}
-
-/* ---------- Tutor IA ---------- */
-const chat = document.getElementById('chat');
-const form = document.getElementById('form');
-const input = document.getElementById('input');
-const sendBtn = document.getElementById('send');
-
-const SYSTEM = `Eres el tutor de Grandande, una app para estudiar específicamente en España. Ayudas a estudiantes de ESO y Bachillerato con el temario oficial español y la preparación de la EBAU (Selectividad): Matemáticas, Lengua Castellana y Literatura, Historia de España, Geografía, Inglés, Física y Química, Biología y Geología, Filosofía y Economía. Respondes en español de España, con explicaciones claras, ejemplos y, cuando te pidan un repaso, esta estructura: 1) ideas clave, 2) resumen breve, 3) tres preguntas de práctica con sus respuestas al final. Resuelves ejercicios paso a paso.`;
-
-let history = JSON.parse(localStorage.getItem('grandande_history') || '[]');
-
-function render(role, text){
-  const div = document.createElement('div');
-  div.className = 'msg ' + (role === 'user' ? 'user' : 'agent');
-  const who = document.createElement('span');
-  who.className = 'who';
-  who.textContent = role === 'user' ? 'Tú' : 'Tutor Grandande';
-  const body = document.createElement('span');
-  body.textContent = text;
-  div.appendChild(who); div.appendChild(body);
-  chat.appendChild(div);
-  chat.scrollTop = chat.scrollHeight;
-  return body;
-}
-
-function renderAll(){
-  chat.innerHTML = '';
-  if(history.length === 0){
-    render('agent', '¡Hola! Soy el tutor de Grandande. Te ayudo a estudiar para España: ESO, Bachillerato y la EBAU. Pídeme el repaso de una asignatura, la explicación de un tema o que resolvamos un ejercicio paso a paso.');
-    return;
-  }
-  history.forEach(m => render(m.role, m.content));
-}
-
-async function ask(text){
-  showTab('tutor');
-  history.push({role:'user', content:text});
-  render('user', text);
-  const body = render('agent', '');
-  body.innerHTML = '<span class="typing"><span></span><span></span><span></span></span>';
-  sendBtn.disabled = true;
-  try{
-    const messages = [{role:'system', content:SYSTEM}].concat(history.slice(-10));
-    const res = await fetch('https://text.pollinations.ai/openai', {
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({model:'openai', messages})
-    });
-    if(!res.ok) throw new Error('HTTP ' + res.status);
-    const data = await res.json();
-    const reply = data.choices[0].message.content.trim();
-    body.textContent = reply;
-    history.push({role:'assistant', content:reply});
-  }catch(e){
-    body.textContent = 'Ahora mismo no pude conectar con el tutor. Revisa tu conexión e inténtalo de nuevo en unos segundos.';
-    history.pop();
-  }
-  localStorage.setItem('grandande_history', JSON.stringify(history.slice(-30)));
-  sendBtn.disabled = false;
-  chat.scrollTop = chat.scrollHeight;
-}
-
-form.addEventListener('submit', e => {
-  e.preventDefault();
-  const text = input.value.trim();
-  if(!text) return;
-  input.value = '';
-  ask(text);
-});
-input.addEventListener('keydown', e => {
-  if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); form.requestSubmit(); }
-});
-renderAll();
-
-/* ---------- Repaso de asignaturas (España) ---------- */
-const SUBJECTS = [
-  {ico:'➗', name:'Matemáticas', desc:'Álgebra, funciones, derivadas e integrales · ESO y Bachillerato'},
-  {ico:'✍️', name:'Lengua Castellana y Literatura', desc:'Comentario de texto, sintaxis y literatura española'},
-  {ico:'🏛️', name:'Historia de España', desc:'Del siglo XIX a la Transición · Temario EBAU'},
-  {ico:'🗺️', name:'Geografía', desc:'Relieve, clima, población y comunidades autónomas'},
-  {ico:'🇬🇧', name:'Inglés', desc:'Grammar, vocabulary y redacciones para la EBAU'},
-  {ico:'⚗️', name:'Física y Química', desc:'Mecánica, electricidad, reacciones y formulación'},
-  {ico:'🧬', name:'Biología y Geología', desc:'La célula, genética, ecosistemas y geología'},
-  {ico:'🏺', name:'Filosofía', desc:'Platón, Descartes, Kant y ética · Historia de la filosofía'},
-  {ico:'📈', name:'Economía', desc:'Mercado, empresa, macroeconomía y sector público'}
-];
-const grid = document.getElementById('subjects');
-SUBJECTS.forEach(s => {
-  const b = document.createElement('button');
-  b.className = 'card';
-  b.innerHTML = '<div class="ico">' + s.ico + '</div><h3>' + s.name + '</h3><p>' + s.desc + '</p>';
-  b.addEventListener('click', () => {
-    ask('Hazme un repaso de ' + s.name + ' según el temario de España (Bachillerato): ideas clave, un resumen breve y tres preguntas de práctica con las respuestas al final.');
-  });
-  grid.appendChild(b);
-});
-
-/* ---------- Pruebas online ---------- */
-const QUIZ = [
-  {sub:'Historia de España', q:'¿En qué año se aprobó la Constitución española actual?', opts:['1931','1975','1978','1982'], ok:2, ex:'La Constitución vigente se aprobó en referéndum el 6 de diciembre de 1978.'},
-  {sub:'Historia de España', q:'¿En qué año comenzó la Guerra Civil española?', opts:['1914','1936','1939','1975'], ok:1, ex:'Comenzó con el golpe de Estado de julio de 1936 y terminó en 1939.'},
-  {sub:'Matemáticas', q:'¿Cuál es la derivada de f(x) = x²?', opts:['x','2x','x²/2','2'], ok:1, ex:'La derivada de xⁿ es n·xⁿ⁻¹; para x² es 2x.'},
-  {sub:'Matemáticas', q:'¿Cuánto es el 15 % de 200?', opts:['15','20','30','45'], ok:2, ex:'200 × 0,15 = 30.'},
-  {sub:'Lengua', q:'¿Quién escribió «Don Quijote de la Mancha»?', opts:['Lope de Vega','Miguel de Cervantes','Calderón de la Barca','Garcilaso de la Vega'], ok:1, ex:'Miguel de Cervantes Saavedra la publicó en 1605 y 1615.'},
-  {sub:'Lengua', q:'¿Cuál de estas palabras es sinónimo de «rápido»?', opts:['Lento','Veloz','Amplio','Sereno'], ok:1, ex:'«Veloz» significa rápido, que se mueve con velocidad.'},
-  {sub:'Geografía', q:'¿Cuál es la comunidad autónoma más extensa de España?', opts:['Andalucía','Castilla-La Mancha','Castilla y León','Aragón'], ok:2, ex:'Castilla y León, con unos 94.000 km², es la más extensa.'},
-  {sub:'Geografía', q:'¿Cuál es el río más largo que discurre íntegramente por España?', opts:['El Tajo','El Duero','El Ebro','El Guadalquivir'], ok:2, ex:'El Ebro recorre unos 910 km, todos por territorio español. El Tajo es más largo, pero desemboca en Portugal.'},
-  {sub:'Inglés', q:'What is the past simple of "go"?', opts:['Goed','Went','Gone','Going'], ok:1, ex:'"Go" es irregular: go → went (pasado) → gone (participio).'},
-  {sub:'Biología', q:'¿Qué orgánulo produce la mayor parte de la energía de la célula?', opts:['El núcleo','El ribosoma','La mitocondria','El aparato de Golgi'], ok:2, ex:'La mitocondria genera el ATP, la «moneda de energía» celular.'},
-  {sub:'Química', q:'¿Cuál es el símbolo químico del oro?', opts:['Ag','Fe','Au','Pb'], ok:2, ex:'Au, del latín "aurum". Ag es la plata y Pb el plomo.'},
-  {sub:'Historia de España', q:'¿En qué año se celebraron las primeras elecciones democráticas tras la dictadura franquista?', opts:['1975','1977','1978','1982'], ok:1, ex:'Fueron el 15 de junio de 1977 y las ganó la UCD de Adolfo Suárez.'}
-];
-
-const quizbox = document.getElementById('quizbox');
-let qi = 0, score = 0, answered = false;
-
-function startQuiz(){
-  qi = 0; score = 0;
-  drawQuestion();
-}
-
-function drawQuestion(){
-  answered = false;
-  const item = QUIZ[qi];
-  quizbox.innerHTML = '';
-  const bar = document.createElement('div');
-  bar.className = 'bar';
-  bar.innerHTML = '<div style="width:' + (qi / QUIZ.length * 100) + '%"></div>';
-  quizbox.appendChild(bar);
-  const meta = document.createElement('div');
-  meta.className = 'meta';
-  meta.innerHTML = '<span>' + item.sub + '</span><span>Pregunta ' + (qi + 1) + ' de ' + QUIZ.length + '</span>';
-  quizbox.appendChild(meta);
-  const h = document.createElement('h3');
-  h.textContent = item.q;
-  quizbox.appendChild(h);
-  item.opts.forEach((opt, i) => {
-    const b = document.createElement('button');
-    b.className = 'opt';
-    b.textContent = opt;
-    b.addEventListener('click', () => answer(b, i));
-    quizbox.appendChild(b);
-  });
-  const ex = document.createElement('div');
-  ex.className = 'explain';
-  ex.id = 'explain';
-  quizbox.appendChild(ex);
-}
-
-function answer(btn, i){
-  if(answered) return;
-  answered = true;
-  const item = QUIZ[qi];
-  const opts = quizbox.querySelectorAll('.opt');
-  opts.forEach((o, j) => {
-    o.disabled = true;
-    if(j === item.ok) o.classList.add('correct');
-  });
-  if(i === item.ok){ score++; }
-  else { btn.classList.add('wrong'); }
-  const ex = document.getElementById('explain');
-  ex.textContent = (i === item.ok ? '✔ Correcto. ' : '✘ No es esa. ') + item.ex;
-  const next = document.createElement('button');
-  next.className = 'primary';
-  next.style.marginTop = '10px';
-  next.textContent = qi + 1 < QUIZ.length ? 'Siguiente pregunta →' : 'Ver mi resultado';
-  next.addEventListener('click', () => { qi++; qi < QUIZ.length ? drawQuestion() : drawResult(); });
-  quizbox.appendChild(next);
-}
-
-function drawResult(){
-  const pct = Math.round(score / QUIZ.length * 100);
-  let msg = 'Sigue repasando: en la pestaña Repaso tienes cada asignatura. 💪';
-  if(pct >= 90) msg = '¡Nivel EBAU! Excelente trabajo. 🏆';
-  else if(pct >= 60) msg = 'Buen nivel: unos repasos más y lo bordas. 📚';
-  else if(pct >= 40) msg = 'Vas por buen camino: repasa las que fallaste. ✍️';
-  quizbox.innerHTML = '<div class="score">Has acertado <strong>' + score + ' de ' + QUIZ.length + '</strong> (' + pct + ' %)<br>' + msg + '</div>';
-  const again = document.createElement('button');
-  again.className = 'primary';
-  again.style.display = 'block';
-  again.style.margin = '18px auto 0';
-  again.textContent = '↻ Repetir la prueba';
-  again.addEventListener('click', startQuiz);
-  quizbox.appendChild(again);
-}
-
-quizbox.innerHTML = '<div class="score">Prueba general · ' + QUIZ.length + ' preguntas<br><span style="font-size:14px;color:var(--muted)">Historia, Matemáticas, Lengua, Geografía, Inglés, Biología y Química</span></div>';
-const startBtn = document.createElement('button');
-startBtn.className = 'primary';
-startBtn.style.display = 'block';
-startBtn.style.margin = '18px auto 0';
-startBtn.textContent = '▶ Empezar la prueba';
-startBtn.addEventListener('click', startQuiz);
-quizbox.appendChild(startBtn);
-</script>
+<script type="module" src="js/main.js"></script>
 </body>
 </html>
