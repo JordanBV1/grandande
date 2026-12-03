@@ -4,6 +4,7 @@ import { exercisesFor } from '../data/exercises.js';
 import { gradeAnswer, summarizeResults } from '../services/grading.js';
 import { errorMessage, gradeOpenAnswer } from '../services/tutor.js';
 import { emptyState, pageHead, progressBar, toast } from '../ui.js';
+import { animate, popIn } from '../motion.js';
 import { append, clear, el, sample, shuffle } from '../utils.js';
 
 const TYPE_LABEL = {
@@ -162,6 +163,11 @@ export function render(root, ctx) {
         nextArea
       )
     );
+
+    animate(content.querySelector('.question-card'), {
+      opacity: [0, 1],
+      transform: ['translateY(12px)', 'translateY(0)']
+    }, { duration: 0.32, easing: [0.22, 1, 0.36, 1] });
 
     const finish = (correct, detail = null, isOpen = false) => {
       if (answered) return;
@@ -372,6 +378,7 @@ export function render(root, ctx) {
       item.competency ? el('span', { class: 'badge' }, item.competency) : null
     ));
     feedbackArea.appendChild(box);
+    popIn(box);
 
     clear(nextArea);
     const next = el('button', { class: 'btn btn-primary', type: 'button' },
@@ -444,6 +451,10 @@ export function render(root, ctx) {
         )
       )
     );
+    animate(content.querySelector('.card'), {
+      opacity: [0, 1],
+      transform: ['translateY(10px)', 'translateY(0)']
+    }, { duration: 0.32, easing: [0.22, 1, 0.36, 1] });
     session = null;
   }
 

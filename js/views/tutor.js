@@ -1,6 +1,7 @@
 /* Tutor IA: conversación, acciones rápidas y contexto de curso/asignatura. */
 import { getSubject, subjectLabel, subjectsForCourse } from '../curriculum.js';
 import { buildLearningProfile, profilePrompt } from '../learning-profile.js';
+import { animate } from '../motion.js';
 import { contextPrompt, retrieveContext } from '../services/retrieval.js';
 import { askTutor, errorMessage, reportFeedback } from '../services/tutor.js';
 import { toast } from '../ui.js';
@@ -133,6 +134,10 @@ export function render(root, ctx) {
       body
     );
     if (message.role === 'assistant' && message.id) wrapper.appendChild(feedbackRow(message));
+    animate(wrapper, {
+      opacity: [0, 1],
+      transform: ['translateY(6px)', 'translateY(0)']
+    }, { duration: 0.25, easing: [0.22, 1, 0.36, 1] });
     return wrapper;
   }
 
@@ -187,6 +192,10 @@ export function render(root, ctx) {
     );
     const body = bubble.querySelector('.body');
     chat.appendChild(bubble);
+    animate(bubble, {
+      opacity: [0, 1],
+      transform: ['translateY(6px)', 'translateY(0)']
+    }, { duration: 0.22, easing: [0.22, 1, 0.36, 1] });
     chat.scrollTop = chat.scrollHeight;
 
     controller = new AbortController();

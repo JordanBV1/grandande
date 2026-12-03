@@ -1,5 +1,6 @@
-/* Arranque de Grandande: enrutador, cabecera y tema. */
+/* Arranque de Grandande: enrutador, cabecera, tema y transiciones. */
 import { COURSES, courseLabel } from './curriculum.js';
+import { animateCounters, animateView } from './motion.js';
 import { createStore } from './store.js';
 import { render as renderHome } from './views/home.js';
 import { render as renderTutor } from './views/tutor.js';
@@ -54,7 +55,7 @@ function renderRoute(focus = false) {
   const route = parseHash();
   ctx.route = route;
 
-  for (const link of document.querySelectorAll('.app-nav a')) {
+  for (const link of document.querySelectorAll('[data-view]')) {
     if (link.dataset.view === route.view) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
@@ -65,25 +66,32 @@ function renderRoute(focus = false) {
   const result = entry.render(main, ctx);
   cleanup = typeof result === 'function' ? result : null;
 
+  window.scrollTo(0, 0);
+  animateView(main);
+  animateCounters(main);
   if (focus) main.focus({ preventScroll: true });
 }
 
 function setupCourseSelect() {
-  const select = document.getElementById('course-select');
-  if (!select) return;
-  select.replaceChildren(
-    ...COURSES.map(course => {
-      const option = document.createElement('option');
-      option.value = course.id;
-      option.textContent = course.label;
-      option.selected = course.id === store.getState().settings.courseId;
-      return option;
-    })
-  );
-  select.addEventListener('change', () => {
-    store.setCourse(select.value);
-    renderRoute();
-  });
+  const selects = document.querySelectorAll('.course-select');
+  const current = store.getState().settings.courseId;
+  for (const select of selects) {
+    select.replaceChildren(
+      ...COURSES.map(course => {
+        const option = document.createElement('option');
+        option.value = course.id;
+        option.textContent = course.label;
+        option.selected = course.id === current;
+        return option;
+      })
+    );
+    select.addEventListener('change', () => {
+      const value = select.value;
+      for (const other of selects) other.value = value;
+      store.setCourse(value);
+      renderRoute();
+    });
+  }
 }
 
 function resolveTheme(theme) {
@@ -94,21 +102,22 @@ function resolveTheme(theme) {
 function applyTheme(theme) {
   const resolved = resolveTheme(theme);
   document.documentElement.dataset.theme = resolved;
-  const button = document.getElementById('theme-toggle');
-  if (button) {
+  for (const button of document.querySelectorAll('.theme-toggle')) {
     button.textContent = resolved === 'dark' ? '☀️' : '🌙';
     button.setAttribute('aria-label', resolved === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro');
+    button.setAttribute('title', resolved === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro');
   }
 }
 
 function setupTheme() {
   applyTheme(store.getState().settings.theme);
-  const button = document.getElementById('theme-toggle');
-  button?.addEventListener('click', () => {
-    const next = resolveTheme(store.getState().settings.theme) === 'dark' ? 'light' : 'dark';
-    store.setTheme(next);
-    applyTheme(next);
-  });
+  for (const button of document.querySelectorAll('.theme-toggle')) {
+    button.addEventListener('click', () => {
+      const next = resolveTheme(store.getState().settings.theme) === 'dark' ? 'light' : 'dark';
+      store.setTheme(next);
+      applyTheme(next);
+    });
+  }
   window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => {
     if (store.getState().settings.theme === 'auto') applyTheme('auto');
   });

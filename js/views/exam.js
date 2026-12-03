@@ -4,6 +4,7 @@ import { exercisesForExam } from '../data/exercises.js';
 import { gradeAnswer, summarizeResults } from '../services/grading.js';
 import { errorMessage, gradeOpenAnswer } from '../services/tutor.js';
 import { emptyState, pageHead, progressBar, toast } from '../ui.js';
+import { animate } from '../motion.js';
 import { append, clear, el, formatClock, formatDate, sample } from '../utils.js';
 
 const TYPE_LABEL = {
@@ -227,6 +228,10 @@ export function render(root, ctx) {
       const area = el('div');
       questionArea.appendChild(area);
       setAnswer(item, area, answer);
+      animate(questionArea, {
+        opacity: [0, 1],
+        transform: ['translateY(10px)', 'translateY(0)']
+      }, { duration: 0.28, easing: [0.22, 1, 0.36, 1] });
       updateDots();
       updateTimer();
       prevBtn.disabled = exam.index === 0;

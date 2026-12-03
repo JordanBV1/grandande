@@ -4,6 +4,7 @@ import { DEFAULT_CARDS } from '../data/flashcards.js';
 import { errorMessage, generateFlashcards } from '../services/tutor.js';
 import { isDue, newCard, reviewCard as applyReview } from '../srs.js';
 import { emptyState, pageHead, progressBar, toast } from '../ui.js';
+import { flipIn } from '../motion.js';
 import { append, clear, el, sample, todayISO } from '../utils.js';
 
 const GRADE_BUTTONS = [
@@ -204,6 +205,7 @@ export function render(root, ctx) {
       el('div', { class: 'flash-stage mt-4' }, cardNode),
       actions
     );
+    flipIn(cardNode);
   }
 
   function grade(value) {
@@ -236,6 +238,7 @@ export function render(root, ctx) {
         )
       )
     );
+    flipIn(content.querySelector('.card'));
     queue = null;
   }
 
