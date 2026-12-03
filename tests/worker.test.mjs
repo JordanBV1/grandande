@@ -1,10 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {
+import worker, {
   coalesceRoles,
   isAllowedOrigin,
+  resolveProvider,
   sanitizeMessages,
-  toAnthropic
+  toAnthropic,
+  toChatMessages
 } from '../worker/index.js';
 
 test('origen: permite el dominio configurado y rechaza otros', () => {
@@ -62,4 +64,47 @@ test('toAnthropic separa el sistema y la conversación', () => {
     { role: 'user', content: 'pregunta' },
     { role: 'assistant', content: 'respuesta' }
   ]);
+});
+
+test('proveedor: Workers AI si existe el binding AI', () => {
+  assert.equal(resolveProvider({ AI: {} }), 'workers-ai');
+  assert.equal(resolveProvider({}), 'anthropic');
+  assert.equal(resolveProvider({ AI: {}, PROVIDER: 'anthropic' }), 'anthropic');
+  assert.equal(resolveProvider({ PROVIDER: 'workers-ai' }), 'workers-ai');
+});
+
+test('toChatMessages conserva el sistema y la conversación', () => {
+  const result = toChatMessages([
+    { role: 'system', content: 'reglas' },
+    { role: 'user', content: 'hola' },
+    { role: 'system', content: 'más reglas' },
+    { role: 'assistant', content: 'respuesta' }
+  ]);
+  assert.equal(result[0].role, 'system');
+  assert.match(result[0].content, /reglas/);
+  assert.match(result[0].content, /más reglas/);
+  assert.equal(result[1].role, 'user');
+  assert.equal(result[2].role, 'assistant');
+});
+
+test('chat con Workers AI responde en formato compatible con OpenAI', async () => {
+  const env = {
+    PROVIDER: 'workers-ai',
+    AI: {
+      run: async (model, inputs) => {
+        assert.equal(model, '@cf/meta/llama-3.3-70b-instruct-fp8-fast');
+        assert.equal(inputs.messages.at(-1).content, 'hola');
+        return { response: 'respuesta de prueba' };
+      }
+    }
+  };
+  const request = new Request('https://example.com/chat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: 'https://jordanbv1.github.io' },
+    body: JSON.stringify({ messages: [{ role: 'system', content: 'reglas' }, { role: 'user', content: 'hola' }] })
+  });
+  const response = await worker.fetch(request, env);
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.equal(data.choices[0].message.content, 'respuesta de prueba');
 });

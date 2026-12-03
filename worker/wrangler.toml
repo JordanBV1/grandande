@@ -3,13 +3,21 @@ main = "index.js"
 compatibility_date = "2026-01-01"
 workers_dev = true
 
+# Workers AI: opción gratuita por defecto, sin clave externa.
+[ai]
+binding = "AI"
+
 [vars]
-MODEL = "claude-sonnet-5-5"
+PROVIDER = "workers-ai"
+MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
 MAX_TOKENS = "1200"
+TEMPERATURE = "0.4"
 ALLOWED_ORIGIN = "https://jordanbv1.github.io,http://127.0.0.1:8080"
 RATE_LIMIT_PER_HOUR = "40"
 
-# La clave del dueño se guarda como secreto, nunca en este archivo:
+# Para usar Anthropic en lugar de Workers AI:
+#   PROVIDER = "anthropic"
+#   MODEL = "claude-sonnet-5-5"
 #   npx wrangler secret put ANTHROPIC_API_KEY
 #
 # KV opcional para límites por IP y feedback:

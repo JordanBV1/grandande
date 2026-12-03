@@ -20,6 +20,10 @@ export function render(root, ctx) {
   if (messages.length) ctx.store.saveChat(messages);
   let pending = false;
   let controller = null;
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const synth = window.speechSynthesis || null;
+  let recognition = null;
+  let listening = false;
 
   const chat = el('div', { class: 'chat', id: 'chat', role: 'log', 'aria-live': 'polite', 'aria-label': 'Conversación con el tutor' });
   const composer = el('textarea', {
@@ -28,8 +32,16 @@ export function render(root, ctx) {
     'aria-label': 'Mensaje para el tutor',
     maxlength: 2000
   });
+  const micBtn = el('button', {
+    class: 'btn voice-btn',
+    type: 'button',
+    'aria-label': 'Dictar mensaje',
+    title: SpeechRecognition ? 'Dictar mensaje' : 'Tu navegador no permite dictado',
+    'aria-pressed': 'false',
+    disabled: !SpeechRecognition
+  }, '🎤');
   const sendBtn = el('button', { class: 'btn btn-primary', type: 'submit' }, 'Enviar');
-  const form = el('form', { class: 'composer' }, composer, sendBtn);
+  const form = el('form', { class: 'composer' }, composer, micBtn, sendBtn);
 
   const subjectSelect = el('select', { 'aria-label': 'Asignatura de contexto' },
     ...subjects.map(subject => el('option', { value: subject.id, selected: subject.id === subjectId }, subjectLabel(subject.id, courseId)))
@@ -37,6 +49,49 @@ export function render(root, ctx) {
   subjectSelect.addEventListener('change', () => { subjectId = subjectSelect.value; });
 
   const clearBtn = el('button', { class: 'btn btn-sm btn-ghost', type: 'button' }, 'Nueva conversación');
+
+  if (SpeechRecognition) {
+    recognition = new SpeechRecognition();
+    recognition.lang = 'es-ES';
+    recognition.interimResults = false;
+    recognition.continuous = false;
+    recognition.onresult = event => {
+      const transcript = event.results?.[0]?.[0]?.transcript?.trim();
+      if (transcript) {
+        composer.value = composer.value ? `${composer.value} ${transcript}` : transcript;
+        composer.focus();
+      }
+    };
+    recognition.onerror = event => {
+      if (event.error !== 'aborted' && event.error !== 'no-speech') {
+        toast('No se pudo dictar. Revisa el micrófono.', 'bad');
+      }
+      stopListening();
+    };
+    recognition.onend = stopListening;
+    micBtn.addEventListener('click', () => {
+      if (listening) {
+        recognition.stop();
+        return;
+      }
+      try {
+        recognition.start();
+        listening = true;
+        micBtn.setAttribute('aria-pressed', 'true');
+        micBtn.setAttribute('aria-label', 'Detener dictado');
+        micBtn.textContent = '⏹️';
+      } catch {
+        toast('No se pudo iniciar el micrófono.', 'bad');
+      }
+    });
+  }
+
+  function stopListening() {
+    listening = false;
+    micBtn.setAttribute('aria-pressed', 'false');
+    micBtn.setAttribute('aria-label', 'Dictar mensaje');
+    micBtn.textContent = '🎤';
+  }
 
   const quick = el('div', { class: 'chips' },
     quickChip('Repaso guiado', () => send(buildPrompt('repaso'), 'repaso')),
@@ -51,7 +106,7 @@ export function render(root, ctx) {
   clear(root).appendChild(el('div', { class: 'stack' },
     el('header', { class: 'page-head' },
       el('h2', null, 'Tutor IA'),
-      el('p', null, 'Tu profesor particular: adapta las explicaciones a tu curso y a los temas que más te cuestan.')
+      el('p', null, 'Tu profesor particular: escribe, dicta o escucha las explicaciones adaptadas a tu curso.')
     ),
     el('div', { class: 'row-between' },
       el('div', { class: 'row' },
@@ -68,7 +123,8 @@ export function render(root, ctx) {
       el('span', { 'aria-hidden': 'true' }, 'ℹ️'),
       el('p', null,
         el('strong', null, 'El tutor puede equivocarse. '),
-        'Verifica los datos importantes con tu profesor o con el material oficial. No compartas datos personales.'
+        'Verifica los datos importantes con tu profesor o con el material oficial. No compartas datos personales.',
+        SpeechRecognition ? ' El dictado usa el reconocimiento de voz del navegador y puede enviar audio a su proveedor.' : ''
       )
     )
   ));
@@ -141,12 +197,49 @@ export function render(root, ctx) {
     return wrapper;
   }
 
+  function plainText(text) {
+    return String(text)
+      .replace(/\*\*/g, '')
+      .replace(/`/g, '')
+      .replace(/^#+\s*/gm, '')
+      .replace(/^[-*]\s+/gm, '')
+      .replace(/\n+/g, ' ')
+      .trim();
+  }
+
+  function voiceButton(message) {
+    if (!synth || typeof SpeechSynthesisUtterance === 'undefined') return null;
+    const button = el('button', { class: 'feedback-btn', type: 'button', 'aria-label': 'Escuchar respuesta' }, '🔊 Escuchar');
+    button.addEventListener('click', () => {
+      if (synth.speaking) {
+        synth.cancel();
+        button.textContent = '🔊 Escuchar';
+        return;
+      }
+      const text = plainText(message.content);
+      if (!text) return;
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'es-ES';
+      utterance.rate = 0.95;
+      const spanish = (synth.getVoices() || []).find(voice => String(voice.lang).toLowerCase().startsWith('es'));
+      if (spanish) utterance.voice = spanish;
+      utterance.onend = () => { button.textContent = '🔊 Escuchar'; };
+      utterance.onerror = () => { button.textContent = '🔊 Escuchar'; };
+      synth.cancel();
+      synth.speak(utterance);
+      button.textContent = '⏹️ Detener';
+    });
+    return button;
+  }
+
   function feedbackRow(message) {
     const row = el('div', { class: 'msg-feedback' });
+    const voice = voiceButton(message);
     const existing = ctx.store.getFeedbackFor(message.id);
     if (existing) {
       row.appendChild(el('span', { class: 'small' },
         existing.rating > 0 ? 'Gracias por tu valoración.' : 'Gracias; lo tendré en cuenta.'));
+      if (voice) row.appendChild(voice);
       return row;
     }
     const up = el('button', { class: 'feedback-btn', type: 'button', 'aria-label': 'Respuesta útil' }, '👍 Útil');
@@ -164,10 +257,12 @@ export function render(root, ctx) {
       clear(row);
       row.appendChild(el('span', { class: 'small' },
         rating > 0 ? 'Gracias por tu valoración.' : 'Gracias; lo tendré en cuenta.'));
+      if (voice) row.appendChild(voice);
     };
     up.addEventListener('click', () => send(1));
     down.addEventListener('click', () => send(-1));
     row.append(up, down);
+    if (voice) row.appendChild(voice);
     return row;
   }
 
@@ -241,5 +336,9 @@ export function render(root, ctx) {
 
   return () => {
     if (controller) controller.abort();
+    if (recognition) {
+      try { recognition.abort(); } catch { /* sin dictado activo */ }
+    }
+    if (synth) synth.cancel();
   };
 }

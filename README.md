@@ -17,7 +17,8 @@ servidor.
   continuación del último tema, puntos a reforzar y temporizador Pomodoro.
 - **Tutor IA** — conversación con contexto de curso y asignatura, memoria del
   progreso (temas débiles y fallos recientes), material de referencia del banco,
-  acciones rápidas y valoración de respuestas. Avisa de sus límites.
+  acciones rápidas, valoración de respuestas, dictado por voz y lectura en voz
+  alta. Avisa de sus límites.
 - **Practicar** — banco de más de 400 ejercicios por curso, asignatura, tema y
   dificultad. Tipos admitidos: opción múltiple, verdadero/falso, respuesta corta,
   completar, relacionar y desarrollo. Cada ejercicio incluye explicación,
@@ -186,7 +187,7 @@ node --test tests/*.test.mjs
 
 Las pruebas cubren la corrección de respuestas, el repaso espaciado, la racha,
 los logros, la persistencia, el perfil de aprendizaje, la recuperación de
-contenido y el contrato del proxy. Actualmente son 33 y no requieren red.
+contenido y el contrato del proxy. Actualmente son 36 y no requieren red.
 
 ## Demo y despliegue
 
@@ -211,28 +212,47 @@ export const TUTOR_PROXY_URL = ''; // URL del worker desplegado
 - Si tiene valor, las conversaciones van al proxy en `/chat` y las valoraciones
   a `/feedback`.
 
-### Proxy propio con la clave del dueño (Cloudflare Worker)
+### Proxy propio: Workers AI gratis o Anthropic
 
 El directorio `worker/` contiene un proxy compatible con el contrato que ya usa
-la app y que adapta las peticiones a la API de Anthropic:
+la app. Por defecto utiliza **Cloudflare Workers AI**, que no necesita clave
+externa y tiene una asignación diaria gratuita.
+
+**Opción gratuita (Workers AI):**
 
 1. Crea una cuenta en Cloudflare y entra en `worker/`.
 2. `npx wrangler login`
-3. `npx wrangler secret put ANTHROPIC_API_KEY` — la clave queda como secreto,
-   nunca en el repositorio.
+3. `npx wrangler deploy` — el binding `AI` ya está configurado en `wrangler.toml`.
 4. Opcional, para límites y feedback: `npx wrangler kv namespace create RATE_LIMIT`
    y `npx wrangler kv namespace create FEEDBACK`; pega los ids en `wrangler.toml`.
-5. `npx wrangler deploy`
-6. Copia la URL del worker en `TUTOR_PROXY_URL` y vuelve a publicar la web.
+5. Copia la URL del worker en `TUTOR_PROXY_URL` y vuelve a publicar la web.
+
+**Opción Anthropic:**
+
+1. En `wrangler.toml`, cambia `PROVIDER = "anthropic"` y
+   `MODEL = "claude-sonnet-5-5"`.
+2. `npx wrangler secret put ANTHROPIC_API_KEY` — la clave queda como secreto.
+3. `npx wrangler deploy`.
 
 El worker aplica CORS al origen permitido (`ALLOWED_ORIGIN`), limita el tamaño
-de los mensajes, impone un máximo de tokens y devuelve errores genéricos. El
-modelo se cambia con la variable `MODEL` y el presupuesto con `MAX_TOKENS`.
+de los mensajes, impone un máximo de tokens y devuelve errores genéricos.
+`GET /health` indica el proveedor y el modelo activos. El modelo gratuito se
+cambia con `MODEL` (por ejemplo, `@cf/meta/llama-3.1-8b-instruct` para gastar
+menos cuota). La capa gratuita tiene límites diarios y no ofrece SLA: para un
+aula grande, mide el consumo o combina la IA con el banco curado.
 
 **Sin KV no hay límite por IP**: configúralo antes de abrirlo al público. Para
 producción con usuarios reales, añade autenticación (por ejemplo, Supabase)
-además del límite por IP. Nunca pongas la clave en `js/config.js`: el navegador
+además del límite por IP. Nunca pongas una clave en `js/config.js`: el navegador
 descarga ese archivo.
+
+### Voz del tutor
+
+El botón 🎤 dicta con `SpeechRecognition` (es-ES) y el botón «Escuchar» lee cada
+respuesta con `speechSynthesis`. No necesitan clave ni coste. Funcionan mejor en
+Chrome y Edge; Firefox no ofrece dictado y Safari tiene soporte parcial. El
+dictado puede enviar audio a los servicios del navegador: avisa de ello a los
+menores.
 
 ## Privacidad y menores
 
@@ -243,7 +263,10 @@ descarga ese archivo.
   modo) durante un máximo de 180 días.
 - Las valoraciones **no incluyen el texto del chat ni la IP**.
 - Las conversaciones con el tutor y las peticiones de corrección se envían al
-  proveedor de IA configurado. No compartas datos personales en el chat.
+  proveedor configurado: Cloudflare Workers AI o Anthropic. No compartas datos
+  personales en el chat.
+- El dictado por voz usa el reconocimiento del navegador y puede enviar audio a
+  sus servicios; no se almacena audio en la app.
 - El tutor está instruido para no pedir datos personales ni generar contenido
   inapropiado, pero **no sustituye la supervisión de un adulto**.
 - Si se implanta en un centro educativo, deben revisarse el RGPD, la normativa
@@ -264,8 +287,8 @@ Implementado en esta versión: arquitectura modular, cursos y asignaturas,
 banco ampliado a más de 400 ejercicios con seis modalidades, simulacro EBAU,
 corrección con IA de desarrollo, tarjetas con repaso espaciado, progreso,
 logros, Pomodoro, memoria adaptativa del tutor, recuperación de contenido,
-feedback, proxy opcional con clave del dueño y rediseño visual con Motion.
-Incluye 33 pruebas automatizadas.
+feedback, proxy opcional gratuito con Workers AI o con Anthropic, voz en el
+tutor y rediseño visual con Motion. Incluye 36 pruebas automatizadas.
 
 Pendiente o mejorable:
 
