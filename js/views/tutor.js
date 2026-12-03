@@ -1,8 +1,10 @@
 /* Tutor IA: conversación, acciones rápidas y contexto de curso/asignatura. */
 import { getSubject, subjectLabel, subjectsForCourse } from '../curriculum.js';
-import { askTutor, errorMessage } from '../services/tutor.js';
+import { buildLearningProfile, profilePrompt } from '../learning-profile.js';
+import { contextPrompt, retrieveContext } from '../services/retrieval.js';
+import { askTutor, errorMessage, reportFeedback } from '../services/tutor.js';
 import { toast } from '../ui.js';
-import { clear, el, miniMarkdown } from '../utils.js';
+import { clear, el, miniMarkdown, uid } from '../utils.js';
 
 const WELCOME = '¡Hola! Soy el tutor de Grandande. Te ayudo con ESO, Bachillerato y la EBAU: puedo explicarte un tema desde cero, resolver un ejercicio paso a paso, generar práctica o corregir tu respuesta. ¿Por dónde empezamos?';
 
@@ -10,7 +12,11 @@ export function render(root, ctx) {
   const courseId = ctx.courseId();
   const subjects = subjectsForCourse(courseId);
   let subjectId = ctx.route.params.subject || subjects[0]?.id || '';
-  let messages = [...(ctx.store.getState().chat.history || [])];
+  let messages = (ctx.store.getState().chat.history || []).map(message => ({
+    ...message,
+    id: message.id || uid('msg')
+  }));
+  if (messages.length) ctx.store.saveChat(messages);
   let pending = false;
   let controller = null;
 
@@ -44,7 +50,7 @@ export function render(root, ctx) {
   clear(root).appendChild(el('div', { class: 'stack' },
     el('header', { class: 'page-head' },
       el('h2', null, 'Tutor IA'),
-      el('p', null, 'Tu profesor particular: explica, corrige y propone práctica adaptada a tu curso.')
+      el('p', null, 'Tu profesor particular: adapta las explicaciones a tu curso y a los temas que más te cuestan.')
     ),
     el('div', { class: 'row-between' },
       el('div', { class: 'row' },
@@ -122,17 +128,49 @@ export function render(root, ctx) {
       body.textContent = message.content;
       body.style.whiteSpace = 'pre-wrap';
     }
-    return el('div', { class: 'msg ' + (message.role === 'user' ? 'user' : 'agent') },
+    const wrapper = el('div', { class: 'msg ' + (message.role === 'user' ? 'user' : 'agent') },
       el('span', { class: 'who' }, message.role === 'user' ? 'Tú' : 'Tutor Grandande'),
       body
     );
+    if (message.role === 'assistant' && message.id) wrapper.appendChild(feedbackRow(message));
+    return wrapper;
+  }
+
+  function feedbackRow(message) {
+    const row = el('div', { class: 'msg-feedback' });
+    const existing = ctx.store.getFeedbackFor(message.id);
+    if (existing) {
+      row.appendChild(el('span', { class: 'small' },
+        existing.rating > 0 ? 'Gracias por tu valoración.' : 'Gracias; lo tendré en cuenta.'));
+      return row;
+    }
+    const up = el('button', { class: 'feedback-btn', type: 'button', 'aria-label': 'Respuesta útil' }, '👍 Útil');
+    const down = el('button', { class: 'feedback-btn', type: 'button', 'aria-label': 'Respuesta poco útil' }, '👎 No útil');
+    const send = rating => {
+      const feedbackSubject = message.subjectId || subjectId;
+      ctx.store.recordFeedback({
+        messageId: message.id,
+        rating,
+        courseId,
+        subjectId: feedbackSubject,
+        mode: message.mode || 'tutor'
+      });
+      reportFeedback({ rating, courseId, subjectId: feedbackSubject, mode: message.mode || 'tutor' });
+      clear(row);
+      row.appendChild(el('span', { class: 'small' },
+        rating > 0 ? 'Gracias por tu valoración.' : 'Gracias; lo tendré en cuenta.'));
+    };
+    up.addEventListener('click', () => send(1));
+    down.addEventListener('click', () => send(-1));
+    row.append(up, down);
+    return row;
   }
 
   async function send(text, mode) {
     if (pending) return;
     const content = String(text).slice(0, 2000).trim();
     if (!content) return;
-    messages.push({ role: 'user', content });
+    messages.push({ id: uid('msg'), role: 'user', content });
     ctx.store.saveChat(messages);
     paint();
     await requestAssistant(mode);
@@ -153,12 +191,17 @@ export function render(root, ctx) {
 
     controller = new AbortController();
     const subject = getSubject(subjectId);
+    const lastUserMessage = [...messages].reverse().find(message => message.role === 'user')?.content || '';
+    const profile = buildLearningProfile(ctx.store);
+    const references = retrieveContext({ query: lastUserMessage, subjectId, courseId, limit: 3 });
     const result = await askTutor({
       history: messages,
       courseLabel: ctx.courseLabel(courseId),
       subjectName: subject ? subjectLabel(subjectId, courseId) : '',
       mode,
-      signal: controller.signal
+      signal: controller.signal,
+      profileSummary: profilePrompt(profile),
+      referenceContext: contextPrompt(references)
     });
 
     pending = false;
@@ -166,9 +209,11 @@ export function render(root, ctx) {
     controller = null;
 
     if (result.ok) {
-      messages.push({ role: 'assistant', content: result.text });
+      const assistantMessage = { id: uid('msg'), role: 'assistant', content: result.text, subjectId, mode };
+      messages.push(assistantMessage);
       ctx.store.saveChat(messages);
       body.innerHTML = miniMarkdown(result.text);
+      bubble.appendChild(feedbackRow(assistantMessage));
     } else {
       clear(body).append(
         el('p', null, errorMessage(result.error)),

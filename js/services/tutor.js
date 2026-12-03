@@ -1,7 +1,7 @@
 /* Servicio del tutor IA.
    El endpoint se configura en js/config.js. Para producción se recomienda
    un proxy propio que guarde la clave en el servidor y aplique límites por usuario. */
-import { TUTOR_ENDPOINT, TUTOR_MODEL } from '../config.js';
+import { TUTOR_ENDPOINT, TUTOR_MODEL, TUTOR_PROXY_URL } from '../config.js';
 
 const MODEL = TUTOR_MODEL;
 const TIMEOUT_MS = 45000;
@@ -28,7 +28,7 @@ export function errorMessage(code) {
   }
 }
 
-function systemPrompt({ courseLabel = 'ESO', subjectName = '', mode = 'tutor' } = {}) {
+function systemPrompt({ courseLabel = 'ESO', subjectName = '', mode = 'tutor', profileSummary = '', referenceContext = '' } = {}) {
   const lines = [
     'Eres el tutor de Grandande, una aplicación de estudio para estudiantes de ESO y Bachillerato en España.',
     'Reglas de comportamiento:',
@@ -53,6 +53,8 @@ function systemPrompt({ courseLabel = 'ESO', subjectName = '', mode = 'tutor' } 
     dudas: 'Resuelve la duda con una explicación breve, un ejemplo y una comprobación final de comprensión.'
   };
   if (modeInstructions[mode]) lines.push(modeInstructions[mode]);
+  if (profileSummary) lines.push('', profileSummary);
+  if (referenceContext) lines.push('', referenceContext);
   return lines.join('\n');
 }
 
@@ -99,14 +101,28 @@ async function callModel(messages, { signal } = {}) {
   }
 }
 
-export async function askTutor({ history, courseLabel, subjectName, mode = 'tutor', signal } = {}) {
+export async function askTutor({ history, courseLabel, subjectName, mode = 'tutor', signal, profileSummary = '', referenceContext = '' } = {}) {
   const safeHistory = (history || [])
     .filter(message => message && (message.role === 'user' || message.role === 'assistant'))
     .slice(-12)
     .map(message => ({ role: message.role, content: String(message.content || '').slice(0, 4000) }));
   if (!safeHistory.length) return { ok: false, error: 'network' };
-  const messages = [{ role: 'system', content: systemPrompt({ courseLabel, subjectName, mode }) }, ...safeHistory];
+  const system = systemPrompt({ courseLabel, subjectName, mode, profileSummary, referenceContext });
+  const messages = [{ role: 'system', content: system }, ...safeHistory];
   return callModel(messages, { signal });
+}
+
+/* Envía una valoración al proxy del dueño si está configurado.
+   Solo viajan curso, asignatura, modo y nota: nunca el texto de la conversación. */
+export function reportFeedback({ rating, courseId, subjectId, mode = 'tutor' } = {}) {
+  if (!TUTOR_PROXY_URL) return Promise.resolve({ ok: false, skipped: true });
+  const endpoint = `${TUTOR_PROXY_URL.replace(/\/$/, '')}/feedback`;
+  return fetch(endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ rating, courseId, subjectId, mode }),
+    keepalive: true
+  }).then(response => ({ ok: response.ok })).catch(() => ({ ok: false }));
 }
 
 function extractJson(text) {

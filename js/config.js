@@ -1,9 +1,16 @@
 /* Configuración del servicio de IA.
    Por defecto se usa un endpoint público sin clave, útil para demostración,
-   pero con límites de uso y sin garantías. Para producción, apunta estas
-   constantes a un proxy propio que guarde la clave en el servidor.
+   pero con límites de uso y sin garantías.
 
-   Importante: nunca pongas una clave privada en este archivo; el navegador
-   la descarga y cualquiera podría leerla. */
-export const TUTOR_ENDPOINT = 'https://text.pollinations.ai/openai';
-export const TUTOR_MODEL = 'openai';
+   Producción: despliega el proxy de worker/ con la clave del dueño como
+   secreto y pon aquí su URL. La clave nunca debe estar en este archivo:
+   el navegador lo descarga y cualquiera podría leerla. */
+export const TUTOR_PROXY_URL = '';
+
+const PUBLIC_ENDPOINT = 'https://text.pollinations.ai/openai';
+
+export const TUTOR_ENDPOINT = TUTOR_PROXY_URL
+  ? `${TUTOR_PROXY_URL.replace(/\/$/, '')}/chat`
+  : PUBLIC_ENDPOINT;
+
+export const TUTOR_MODEL = TUTOR_PROXY_URL ? 'proxy' : 'openai';

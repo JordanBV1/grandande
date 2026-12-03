@@ -19,6 +19,7 @@ export function defaultState() {
     reviews: 0,
     achievements: [],
     chat: { history: [] },
+    feedback: [],
     lastActivity: { subjectId: null, topic: null }
   };
 }
@@ -254,6 +255,36 @@ export function createStore(storage) {
     saveChat(history) {
       state.chat.history = history.slice(-40);
       persist();
+    },
+
+    recordFeedback({ messageId, rating, courseId, subjectId, mode = 'tutor' }) {
+      const value = Number(rating);
+      if (![1, -1, 0].includes(value)) return null;
+      const entry = {
+        id: uid('fb'),
+        ts: new Date().toISOString(),
+        messageId: messageId || null,
+        rating: value,
+        courseId: courseId || null,
+        subjectId: subjectId || null,
+        mode
+      };
+      state.feedback.unshift(entry);
+      if (state.feedback.length > 500) state.feedback.length = 500;
+      commit();
+      return entry;
+    },
+
+    getFeedbackFor(messageId) {
+      if (!messageId) return null;
+      return state.feedback.find(entry => entry.messageId === messageId) || null;
+    },
+
+    feedbackStats() {
+      const total = state.feedback.length;
+      const positive = state.feedback.filter(entry => entry.rating > 0).length;
+      const negative = state.feedback.filter(entry => entry.rating < 0).length;
+      return { total, positive, negative };
     },
 
     overallStats() {

@@ -5,17 +5,19 @@ preparar la **EBAU** con un tutor de inteligencia artificial, un banco de
 ejercicios corregidos, simulacros cronometrados, tarjetas de repaso espaciado y
 seguimiento del progreso.
 
-Es una aplicación **estática**: HTML, CSS y JavaScript modular, sin build, sin
-backend y sin base de datos. Se publica directamente en GitHub Pages y todo el
-progreso se guarda en el navegador del estudiante.
+Es una aplicación **estática**: HTML, CSS y JavaScript modular, sin build y sin
+backend propio obligatorio. Se publica directamente en GitHub Pages y todo el
+progreso se guarda en el navegador del estudiante. Incluye un proxy opcional en
+`worker/` para producción, con la clave del proveedor de IA protegida en el
+servidor.
 
 ## Funcionalidades
 
 - **Inicio** — bienvenida según el curso, racha de estudio, estadísticas,
   continuación del último tema, puntos a reforzar y temporizador Pomodoro.
-- **Tutor IA** — conversación con contexto de curso y asignatura, acciones
-  rápidas (repaso guiado, paso a paso, generar ejercicios, resumen) y avisos
-  sobre los límites del modelo.
+- **Tutor IA** — conversación con contexto de curso y asignatura, memoria del
+  progreso (temas débiles y fallos recientes), material de referencia del banco,
+  acciones rápidas y valoración de respuestas. Avisa de sus límites.
 - **Practicar** — banco de ejercicios por curso, asignatura, tema y dificultad.
   Tipos admitidos: opción múltiple, verdadero/falso, respuesta corta, completar,
   relacionar y desarrollo. Cada ejercicio incluye explicación, procedimiento y
@@ -28,6 +30,24 @@ progreso se guarda en el navegador del estudiante.
 - **Progreso** — acierto por asignatura, temas dominados, puntos débiles,
   historial de simulacros, logros y exportación de datos.
 - **Tema claro y oscuro**, diseño responsive y navegación accesible por teclado.
+
+## Cómo aprende el tutor
+
+Una clave de API no hace que el modelo aprenda por sí solo: cada llamada es
+independiente. La adaptación se construye en tres capas:
+
+1. **Memoria del estudiante** — `js/learning-profile.js` resume curso, acierto,
+   temas débiles y fallos recientes, y ese perfil se inyecta en el prompt.
+2. **Contenido de referencia (RAG ligero)** — `js/services/retrieval.js` busca en
+   el banco de ejercicios los fragmentos relacionados con la pregunta y los
+   ofrece al modelo. Reduce invenciones y ancla la respuesta al temario propio.
+3. **Feedback** — cada respuesta del tutor se puede valorar. La valoración se
+   guarda en local y, si el proxy está configurado, se envía sin el texto de la
+   conversación.
+
+El ajuste fino del modelo (*fine-tuning*) no se hace desde el navegador: requiere
+recolectar datos con consentimiento, entrenar y evaluar. Queda fuera de esta
+versión.
 
 ## Estructura del proyecto
 
@@ -44,6 +64,7 @@ js/
   curriculum.js         Cursos, etapas y asignaturas
   store.js              Estado, progreso y persistencia en localStorage
   srs.js                Repaso espaciado (SM-2 simplificado)
+  learning-profile.js   Perfil del alumno que se inyecta en el tutor
   utils.js              Utilidades de DOM, texto y fechas
   ui.js                 Componentes de interfaz reutilizables
   data/
@@ -51,9 +72,14 @@ js/
     flashcards.js       Mazos iniciales
   services/
     grading.js          Corrección de respuestas
-    tutor.js            Llamadas al tutor, generación de tarjetas y corrección
+    retrieval.js        Material de referencia para el tutor (RAG ligero)
+    tutor.js            Llamadas al tutor, tarjetas y corrección
   views/
     home.js tutor.js practice.js exam.js flashcards.js progress.js
+worker/                 Proxy de IA para producción (Cloudflare Worker)
+  index.js              Adaptador Anthropic, CORS, límites y feedback
+  wrangler.toml         Configuración de despliegue
+  package.json          Scripts de Wrangler
 tests/                  Pruebas con el runner integrado de Node
 ```
 
@@ -101,7 +127,8 @@ node --test tests/*.test.mjs
 ```
 
 Las pruebas cubren la corrección de respuestas, el repaso espaciado, la racha,
-los logros y la persistencia del estado. No requieren red.
+los logros, la persistencia, el perfil de aprendizaje, la recuperación de
+contenido y el contrato del proxy. Actualmente son 33 y no requieren red.
 
 ## Demo y despliegue
 
@@ -114,37 +141,49 @@ No hay paso de build ni dependencias que instalar.
 
 ## Tutor IA: configuración y seguridad
 
-El endpoint se define en `js/config.js`:
+La configuración vive en `js/config.js`:
 
 ```js
-export const TUTOR_ENDPOINT = 'https://text.pollinations.ai/openai';
-export const TUTOR_MODEL = 'openai';
+export const TUTOR_PROXY_URL = ''; // URL del worker desplegado
 ```
 
-Por defecto se usa un **servicio público sin clave**, pensado para demostración.
-Tiene tres limitaciones reales:
+- Si está vacío, se usa un **servicio público sin clave**
+  (`text.pollinations.ai`), válido solo para demostración: tiene cuota
+  (`402`/`429`) y puede bloquear `localhost`.
+- Si tiene valor, las conversaciones van al proxy en `/chat` y las valoraciones
+  a `/feedback`.
 
-- **Límite de uso**: puede responder `402` o `429` cuando se agota la cuota.
-  La app lo muestra con un mensaje claro.
-- **Restricción de origen**: `localhost` puede requerir verificación; usa
-  `127.0.0.1` o el dominio publicado.
-- **Sin garantías**: no hay SLA, control del modelo ni filtrado propio de
-  contenido.
+### Proxy propio con la clave del dueño (Cloudflare Worker)
 
-Para producción se recomienda **un proxy propio** que:
+El directorio `worker/` contiene un proxy compatible con el contrato que ya usa
+la app y que adapta las peticiones a la API de Anthropic:
 
-1. Guarde la clave del proveedor en el servidor (nunca en el navegador).
-2. Aplique límites por usuario y por IP.
-3. Filtre contenido y registre errores sin guardar conversaciones.
+1. Crea una cuenta en Cloudflare y entra en `worker/`.
+2. `npx wrangler login`
+3. `npx wrangler secret put ANTHROPIC_API_KEY` — la clave queda como secreto,
+   nunca en el repositorio.
+4. Opcional, para límites y feedback: `npx wrangler kv namespace create RATE_LIMIT`
+   y `npx wrangler kv namespace create FEEDBACK`; pega los ids en `wrangler.toml`.
+5. `npx wrangler deploy`
+6. Copia la URL del worker en `TUTOR_PROXY_URL` y vuelve a publicar la web.
 
-Cambia `TUTOR_ENDPOINT` por la URL del proxy. No pongas claves privadas en
-`config.js`: el archivo se descarga en el cliente.
+El worker aplica CORS al origen permitido (`ALLOWED_ORIGIN`), limita el tamaño
+de los mensajes, impone un máximo de tokens y devuelve errores genéricos. El
+modelo se cambia con la variable `MODEL` y el presupuesto con `MAX_TOKENS`.
+
+**Sin KV no hay límite por IP**: configúralo antes de abrirlo al público. Para
+producción con usuarios reales, añade autenticación (por ejemplo, Supabase)
+además del límite por IP. Nunca pongas la clave en `js/config.js`: el navegador
+descarga ese archivo.
 
 ## Privacidad y menores
 
 - La app **no pide nombre, correo ni teléfono**.
 - El progreso se guarda solo en `localStorage` del navegador.
-- No hay cuentas ni servidor propio que almacene datos.
+- No hay cuentas. El proxy opcional no guarda conversaciones: solo aplica
+  límites y, si se configura KV, almacena valoraciones (nota, curso, asignatura y
+  modo) durante un máximo de 180 días.
+- Las valoraciones **no incluyen el texto del chat ni la IP**.
 - Las conversaciones con el tutor y las peticiones de corrección se envían al
   proveedor de IA configurado. No compartas datos personales en el chat.
 - El tutor está instruido para no pedir datos personales ni generar contenido
@@ -166,14 +205,17 @@ Cambia `TUTOR_ENDPOINT` por la URL del proxy. No pongas claves privadas en
 Implementado en esta versión: arquitectura modular, cursos y asignaturas,
 banco de ejercicios con seis modalidades, simulacro EBAU, corrección con IA de
 desarrollo, tarjetas con repaso espaciado, progreso, logros, Pomodoro, tema
-claro/oscuro y pruebas automatizadas.
+claro/oscuro, memoria adaptativa del tutor, recuperación de contenido, feedback
+y proxy opcional con clave del dueño. Incluye 33 pruebas automatizadas.
 
 Pendiente o mejorable:
 
 - Ampliar el banco de ejercicios y revisar el contenido por asignatura.
-- Sustituir el endpoint público por un proxy con clave y límites.
+- Desplegar el proxy con la clave del dueño y activar los límites por IP.
+- Añadir un índice vectorial y una biblioteca de apuntes para un RAG completo.
 - Añadir más preguntas abiertas con rúbricas y modelos de corrección.
 - Sincronización entre dispositivos (requiere backend y cuentas).
+- Ajuste fino del modelo, solo con consentimiento y datos suficientes.
 - Planificador semanal y biblioteca de apuntes.
 
 ## Autor
