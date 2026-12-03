@@ -1,6 +1,6 @@
 /* Proxy de IA para Grandande.
    Convierte peticiones compatibles con OpenAI (las que ya envía el frontend)
-   en llamadas a la API de Anthropic, guardando la clave como secreto del Worker.
+   en llamadas a Cloudflare Workers AI (gratuito) o a la API de Anthropic.
 
    Rutas:
    - POST /chat      → conversación (compatible con { messages })
@@ -8,7 +8,8 @@
    - GET  /health    → estado del servicio
 */
 export const DEFAULT_ORIGIN = 'https://jordanbv1.github.io';
-const DEFAULT_MODEL = 'claude-sonnet-5-5';
+const DEFAULT_ANTHROPIC_MODEL = 'claude-sonnet-5-5';
+const DEFAULT_WORKERS_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
 const UPSTREAM_TIMEOUT_MS = 45000;
 const MAX_MESSAGES = 14;
 const MAX_CONTENT = 4000;
@@ -69,6 +70,24 @@ export function toAnthropic(messages) {
   return { system, messages: conversation };
 }
 
+export function toChatMessages(messages) {
+  const system = messages
+    .filter(message => message.role === 'system')
+    .map(message => message.content)
+    .join('\n\n')
+    .trim();
+  const conversation = coalesceRoles(
+    messages.filter(message => message.role !== 'system')
+  );
+  return system ? [{ role: 'system', content: system }, ...conversation] : conversation;
+}
+
+export function resolveProvider(env) {
+  const configured = String(env?.PROVIDER || '').toLowerCase();
+  if (configured === 'workers-ai' || configured === 'anthropic') return configured;
+  return env?.AI ? 'workers-ai' : 'anthropic';
+}
+
 function corsHeaders(origin, allowed) {
   const headers = {
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
@@ -108,7 +127,11 @@ async function isRateLimited(env, ip, prefix = 'rl', limitOverride) {
 }
 
 async function handleChat(request, env, cors) {
-  if (!env.ANTHROPIC_API_KEY) {
+  const provider = resolveProvider(env);
+  if (provider === 'workers-ai' && !env.AI) {
+    return json({ error: 'server_not_configured' }, 500, cors);
+  }
+  if (provider === 'anthropic' && !env.ANTHROPIC_API_KEY) {
     return json({ error: 'server_not_configured' }, 500, cors);
   }
 
@@ -129,8 +152,63 @@ async function handleChat(request, env, cors) {
     return json({ error: 'no_user_message' }, 400, cors);
   }
 
+  if (provider === 'workers-ai') {
+    return runWorkersAI(messages, env, cors);
+  }
+  return runAnthropic(messages, env, cors);
+}
+
+function extractWorkersText(data) {
+  if (!data) return '';
+  if (typeof data === 'string') return data.trim();
+  if (typeof data.response === 'string') return data.response.trim();
+  if (typeof data.result?.response === 'string') return data.result.response.trim();
+  const choice = data.choices?.[0]?.message?.content;
+  return typeof choice === 'string' ? choice.trim() : '';
+}
+
+async function runWorkersAI(messages, env, cors) {
+  const model = String(env.MODEL || DEFAULT_WORKERS_MODEL);
+  const maxTokens = Math.min(2048, Math.max(128, Number(env.MAX_TOKENS || 1200) || 1200));
+  const chat = toChatMessages(messages);
+
+  let timer;
+  try {
+    const timeout = new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error('timeout')), UPSTREAM_TIMEOUT_MS);
+    });
+    const data = await Promise.race([
+      env.AI.run(model, {
+        messages: chat,
+        max_tokens: maxTokens,
+        temperature: Number(env.TEMPERATURE || 0.4) || 0.4
+      }),
+      timeout
+    ]);
+
+    const text = extractWorkersText(data);
+    if (!text) return json({ error: 'empty_response' }, 502, cors);
+
+    return json({
+      id: crypto.randomUUID(),
+      model,
+      choices: [{
+        index: 0,
+        message: { role: 'assistant', content: text },
+        finish_reason: 'stop'
+      }],
+      usage: data?.usage || null
+    }, 200, cors);
+  } catch (error) {
+    return json({ error: error?.message === 'timeout' ? 'timeout' : 'upstream_unreachable' }, 504, cors);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function runAnthropic(messages, env, cors) {
   const { system, messages: conversation } = toAnthropic(messages);
-  const model = String(env.MODEL || DEFAULT_MODEL);
+  const model = String(env.MODEL || DEFAULT_ANTHROPIC_MODEL);
   const maxTokens = Math.min(4096, Math.max(256, Number(env.MAX_TOKENS || 1200) || 1200));
 
   const controller = new AbortController();
@@ -241,10 +319,17 @@ export default {
     }
 
     if (url.pathname === '/health' && request.method === 'GET') {
+      const provider = resolveProvider(env);
+      const model = provider === 'workers-ai'
+        ? (env.MODEL || DEFAULT_WORKERS_MODEL)
+        : (env.MODEL || DEFAULT_ANTHROPIC_MODEL);
       return json({
         ok: true,
-        model: env.MODEL || DEFAULT_MODEL,
-        configured: Boolean(env.ANTHROPIC_API_KEY)
+        provider,
+        model,
+        configured: provider === 'workers-ai'
+          ? Boolean(env.AI)
+          : Boolean(env.ANTHROPIC_API_KEY)
       }, 200, cors);
     }
 
