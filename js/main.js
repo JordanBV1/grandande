@@ -12,8 +12,14 @@ import {
   setupAmbient,
   setupTilt
 } from './motion.js';
+import { initCommandPalette } from './command-palette.js';
+import { openDashboardSettings } from './dashboard-settings.js';
+import { initNotificationCenter } from './notifications.js';
+import { openOnboarding, shouldShowOnboarding } from './onboarding.js';
 import { createStore } from './store.js';
+import { toast } from './ui.js';
 import { render as renderHome } from './views/home.js';
+import { render as renderPlan } from './views/plan.js';
 import { render as renderTutor } from './views/tutor.js';
 import { render as renderPractice } from './views/practice.js';
 import { render as renderExam } from './views/exam.js';
@@ -24,6 +30,7 @@ const store = createStore();
 
 const VIEWS = {
   inicio: { render: renderHome, title: 'Inicio' },
+  plan: { render: renderPlan, title: 'Plan' },
   tutor: { render: renderTutor, title: 'Tutor IA' },
   practicar: { render: renderPractice, title: 'Practicar' },
   simulacro: { render: renderExam, title: 'Simulacro EBAU' },
@@ -36,10 +43,56 @@ const ctx = {
   route: { view: 'inicio', params: {} },
   courseId: () => store.getState().settings.courseId,
   courseLabel,
-  navigate
+  navigate,
+  applyAccent,
+  setAccent,
+  toggleTheme,
+  rerender: () => renderRoute(),
+  openOnboarding: () => openOnboarding(ctx),
+  openDashboardSettings: () => openDashboardSettings(ctx),
+  openNotifications: () => {},
+  showOfflineStatus
 };
 
-const VIEW_ORDER = ['inicio', 'tutor', 'practicar', 'simulacro', 'tarjetas', 'progreso'];
+function applyAccent(accent) {
+  const value = ['forest', 'plum', 'amber'].includes(accent) ? accent : 'cobalt';
+  document.documentElement.dataset.accent = value;
+}
+
+function setAccent(accent) {
+  store.setAccent(accent);
+  applyAccent(accent);
+  toast('Acento actualizado.', 'ok');
+}
+
+function toggleTheme() {
+  const next = resolveTheme(store.getState().settings.theme) === 'dark' ? 'light' : 'dark';
+  store.setTheme(next);
+  applyTheme(next);
+}
+
+async function showOfflineStatus() {
+  if (!('serviceWorker' in navigator)) {
+    toast('Este navegador no permite el modo offline.', 'bad');
+    return;
+  }
+  const registration = await navigator.serviceWorker.getRegistration();
+  toast(
+    registration
+      ? 'Modo offline activo: la app queda guardada en este navegador.'
+      : 'El modo offline se activa en la versión publicada (requiere HTTPS).',
+    registration ? 'ok' : 'bad'
+  );
+}
+
+function registerServiceWorker() {
+  if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
+  navigator.serviceWorker
+    .register(`${import.meta.env.BASE_URL}sw.js`)
+    .catch(error => console.warn('Grandande: no se pudo activar el modo offline.', error));
+}
+
+const VIEW_ORDER = ['inicio', 'plan', 'tutor', 'practicar', 'simulacro', 'tarjetas', 'progreso'];
 let cleanup = null;
 let lastView = null;
 let hasRendered = false;
@@ -227,12 +280,9 @@ function applyTheme(theme) {
 
 function setupTheme() {
   applyTheme(store.getState().settings.theme);
+  applyAccent(store.getState().settings.accent);
   for (const button of document.querySelectorAll('.theme-toggle')) {
-    button.addEventListener('click', () => {
-      const next = resolveTheme(store.getState().settings.theme) === 'dark' ? 'light' : 'dark';
-      store.setTheme(next);
-      applyTheme(next);
-    });
+    button.addEventListener('click', toggleTheme);
   }
   window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => {
     if (store.getState().settings.theme === 'auto') applyTheme('auto');
@@ -246,6 +296,12 @@ function boot() {
   renderRoute();
   setupAmbient();
   drawSvgIcons();
+  initNotificationCenter(ctx);
+  initCommandPalette(ctx);
+  registerServiceWorker();
+  if (shouldShowOnboarding(store.getState())) {
+    window.setTimeout(() => openOnboarding(ctx), 450);
+  }
   window.addEventListener('hashchange', () => renderRoute(true));
   window.addEventListener('resize', () => {
     clearTimeout(resizeTimer);

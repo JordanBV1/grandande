@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es" data-theme="dark">
+<html lang="es" data-theme="dark" data-accent="cobalt">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -21,7 +21,9 @@
     if (theme !== 'light' && theme !== 'dark') {
       theme = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
     }
+    var accent = saved && saved.settings && saved.settings.accent;
     document.documentElement.dataset.theme = theme;
+    if (['forest', 'plum', 'amber'].includes(accent)) document.documentElement.dataset.accent = accent;
   } catch (e) { /* sin localStorage: se queda el tema por defecto */ }
 })();
 </script>
@@ -49,10 +51,20 @@
       <select class="course-select" aria-label="Curso"></select>
     </label>
 
+    <button class="command-trigger" type="button" data-command-open>
+      <svg viewBox="0 0 24 24" aria-hidden="true" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+      <span>Buscar o ejecutar</span>
+      <span class="kbd">Ctrl K</span>
+    </button>
+
     <nav class="side-nav app-nav" aria-label="Secciones de la aplicación">
       <a href="#/inicio" data-view="inicio">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>
         <span>Inicio</span>
+      </a>
+      <a href="#/plan" data-view="plan">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="m15.5 8.5-2.2 4.8-4.8 2.2 2.2-4.8z"/></svg>
+        <span>Plan</span>
       </a>
       <a href="#/tutor" data-view="tutor">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H7l-4 3V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/></svg>
@@ -77,7 +89,13 @@
     </nav>
 
     <div class="sidebar-footer">
-      <button class="theme-toggle icon-btn" type="button" aria-label="Cambiar tema" title="Cambiar tema">🌙</button>
+      <div class="sidebar-tools">
+        <button class="icon-btn notif-trigger" type="button" data-notifications-open aria-label="Notificaciones" title="Notificaciones">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
+          <span class="notif-badge" data-notification-badge hidden>0</span>
+        </button>
+        <button class="theme-toggle icon-btn" type="button" aria-label="Cambiar tema" title="Cambiar tema">🌙</button>
+      </div>
       <p>ESO · Bachillerato<br>EBAU · España</p>
     </div>
   </aside>
@@ -90,6 +108,13 @@
       </a>
       <div class="mobile-actions">
         <select class="course-select" aria-label="Curso"></select>
+        <button class="icon-btn" type="button" data-command-open aria-label="Buscar o ejecutar" title="Buscar o ejecutar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+        </button>
+        <button class="icon-btn notif-trigger" type="button" data-notifications-open aria-label="Notificaciones" title="Notificaciones">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
+          <span class="notif-badge" data-notification-badge hidden>0</span>
+        </button>
         <button class="theme-toggle icon-btn" type="button" aria-label="Cambiar tema" title="Cambiar tema">🌙</button>
       </div>
     </header>
@@ -107,6 +132,10 @@
   <a href="#/inicio" data-view="inicio">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>
     <span>Inicio</span>
+  </a>
+  <a href="#/plan" data-view="plan">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="m15.5 8.5-2.2 4.8-4.8 2.2 2.2-4.8z"/></svg>
+    <span>Plan</span>
   </a>
   <a href="#/tutor" data-view="tutor">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H7l-4 3V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/></svg>

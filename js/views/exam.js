@@ -1,6 +1,7 @@
 /* Simulacro EBAU: examen cronometrado, corrección y análisis por temas. */
 import { COURSES, getCourse, getSubject, isBachillerato, subjectLabel, subjectsForCourse } from '../curriculum.js';
 import { exercisesForExam } from '../data/exercises.js';
+import { smartExamSubject } from '../intelligence.js';
 import { gradeAnswer, summarizeResults } from '../services/grading.js';
 import { errorMessage, gradeOpenAnswer } from '../services/tutor.js';
 import { emptyState, pageHead, progressBar, toast } from '../ui.js';
@@ -29,6 +30,10 @@ export function render(root, ctx) {
   let examCount = 12;
   const available = () => subjectsForCourse(examCourseId).filter(subject => poolFor(subject.id).length > 0);
   if (!available().some(subject => subject.id === examSubjectId)) examSubjectId = available()[0]?.id || '';
+  if (ctx.route.params.smart) {
+    const smart = smartExamSubject(ctx.store.getState(), examCourseId, available().map(subject => subject.id));
+    if (smart) examSubjectId = smart;
+  }
 
   function poolFor(subjectId) {
     return exercisesForExam(subjectId).filter(item => item.courses.includes(examCourseId));
@@ -102,8 +107,11 @@ export function render(root, ctx) {
         el('div', { class: 'card-title' },
           el('div', null,
             el('h3', null, 'Prepara tu examen'),
-            el('p', null, 'Elige curso, asignatura y duración.')
-          )
+            el('p', null, ctx.route.params.smart
+              ? 'Grandande ha elegido la asignatura con más margen de mejora. Puedes cambiarla.'
+              : 'Elige curso, asignatura y duración.')
+          ),
+          ctx.route.params.smart ? el('span', { class: 'badge' }, 'Selección inteligente') : null
         ),
         el('div', { class: 'row' },
           el('label', { class: 'row small' }, el('span', { class: 'muted' }, 'Curso'), courseSelect),
