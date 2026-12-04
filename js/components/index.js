@@ -7,3 +7,4 @@ export { chip } from './chips.js';
 export { button, iconButton } from './buttons.js';
 export { openModal } from './modal.js';
 export { skeletonLines } from './skeleton.js';
+export { knowledgeGraph } from './knowledge-graph.js';

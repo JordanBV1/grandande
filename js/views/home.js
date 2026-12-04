@@ -1,5 +1,6 @@
 /* Panel de inicio: bienvenida, progreso, continuación y concentración. */
 import { courseLabel, getSubject, subjectLabel, subjectsForCourse } from '../curriculum.js';
+import { buildIntelligence } from '../intelligence.js';
 import { button, emptyState, progressRing, statTile, subjectButton, toast } from '../ui.js';
 import { clear, el, formatClock } from '../utils.js';
 
@@ -25,53 +26,32 @@ export function render(root, ctx) {
   const courseId = ctx.courseId();
   const overall = ctx.store.overallStats();
   const subjects = subjectsForCourse(courseId);
+  const widgets = state.settings.widgets || {};
+  const sections = [hero(ctx, state, courseId, overall)];
 
-  clear(root).appendChild(el('div', { class: 'stack' },
-    hero(ctx, state, courseId, overall),
-    stats(overall),
-    continueSection(ctx, state, courseId, subjects),
-    weakSection(ctx),
-    el('div', { class: 'grid grid-2' },
-      el('section', { class: 'card' },
-        el('div', { class: 'card-title' },
-          el('div', null,
-            el('h3', null, 'Tus asignaturas'),
-            el('p', null, `${subjects.length} asignaturas en ${courseLabel(courseId)}`)
-          )
-        ),
-        el('div', { class: 'grid grid-2' },
-          ...subjects.map(subject => {
-            const stats = ctx.store.subjectStats(subject.id);
-            const detail = stats.total
-              ? `${stats.total} ejercicios · ${stats.accuracy} % acierto`
-              : subject.description;
-            return subjectButton(subject, subjectLabel(subject.id, courseId), detail, event => {
-              ctx.navigate('practicar', { subject: subject.id }, {
-                shared: event.currentTarget,
-                subjectId: subject.id
-              });
-            });
-          })
-        )
-      ),
-      el('section', { class: 'card' },
-        el('div', { class: 'card-title' },
-          el('div', null,
-            el('h3', null, 'Simulacro EBAU'),
-            el('p', null, 'Practica con tiempo y corrige al instante.')
-          )
-        ),
-        el('p', { class: 'muted small' },
-          'Un examen cronometrado por asignatura, con preguntas de opción múltiple, verdadero/falso y respuesta corta. Las respuestas abiertas se pueden corregir con IA.'
-        ),
-        el('div', { class: 'row mt-4' },
-          button({ label: 'Preparar simulacro', variant: 'primary', onClick: () => ctx.navigate('simulacro') }),
-          button({ label: 'Ver mi progreso', variant: 'ghost', onClick: () => ctx.navigate('progreso') })
-        )
-      )
-    ),
-    focusCard(ctx)
-  ));
+  if (widgets.stats !== false) sections.push(stats(overall));
+  if (widgets.plan !== false) sections.push(planTeaser(ctx));
+  if (widgets.continue !== false) sections.push(continueSection(ctx, state, courseId, subjects));
+  if (widgets.weak !== false) sections.push(weakSection(ctx));
+
+  const cards = [];
+  if (widgets.subjects !== false) cards.push(subjectsCard(ctx, courseId, subjects));
+  if (widgets.exam !== false) cards.push(examCard(ctx));
+  if (cards.length) {
+    sections.push(el('div', { class: cards.length > 1 ? 'grid grid-2' : 'stack' }, ...cards));
+  }
+  if (widgets.focus !== false) sections.push(focusCard(ctx));
+
+  if (sections.length === 1) {
+    sections.push(emptyState({
+      icon: '▤',
+      title: 'Tu inicio está vacío',
+      text: 'Activa los widgets que quieras ver para volver a tener tu panel de estudio.',
+      action: button({ label: 'Personalizar inicio', variant: 'primary', onClick: () => ctx.openDashboardSettings() })
+    }));
+  }
+
+  clear(root).appendChild(el('div', { class: 'stack' }, ...sections));
 
   return () => {
     if (timer.intervalId) {
@@ -80,6 +60,49 @@ export function render(root, ctx) {
       timer.running = false;
     }
   };
+}
+
+function subjectsCard(ctx, courseId, subjects) {
+  return el('section', { class: 'card' },
+    el('div', { class: 'card-title' },
+      el('div', null,
+        el('h3', null, 'Tus asignaturas'),
+        el('p', null, `${subjects.length} asignaturas en ${courseLabel(courseId)}`)
+      )
+    ),
+    el('div', { class: 'grid grid-2' },
+      ...subjects.map(subject => {
+        const stats = ctx.store.subjectStats(subject.id);
+        const detail = stats.total
+          ? `${stats.total} ejercicios · ${stats.accuracy} % acierto`
+          : subject.description;
+        return subjectButton(subject, subjectLabel(subject.id, courseId), detail, event => {
+          ctx.navigate('practicar', { subject: subject.id }, {
+            shared: event.currentTarget,
+            subjectId: subject.id
+          });
+        });
+      })
+    )
+  );
+}
+
+function examCard(ctx) {
+  return el('section', { class: 'card' },
+    el('div', { class: 'card-title' },
+      el('div', null,
+        el('h3', null, 'Simulacro EBAU'),
+        el('p', null, 'Practica con tiempo y corrige al instante.')
+      )
+    ),
+    el('p', { class: 'muted small' },
+      'Un examen cronometrado por asignatura, con preguntas de opción múltiple, verdadero/falso y respuesta corta. Las respuestas abiertas se pueden corregir con IA.'
+    ),
+    el('div', { class: 'row mt-4' },
+      button({ label: 'Preparar simulacro', variant: 'primary', onClick: () => ctx.navigate('simulacro') }),
+      button({ label: 'Ver mi progreso', variant: 'ghost', onClick: () => ctx.navigate('progreso') })
+    )
+  );
 }
 
 function hero(ctx, state, courseId, overall) {
@@ -111,6 +134,30 @@ function stats(overall) {
     statTile('Acierto', overall.accuracy + ' %'),
     statTile('Racha', `${overall.streak} d`),
     statTile('Estudio', `${overall.minutes} min`)
+  );
+}
+
+function planTeaser(ctx) {
+  const data = buildIntelligence({ state: ctx.store.getState(), courseId: ctx.courseId() });
+  const rec = data.recommendation;
+  return el('section', { class: 'card plan-teaser' },
+    el('div', { class: 'plan-teaser-main' },
+      el('span', { class: 'eyebrow' }, 'Grandande Intelligence'),
+      el('h3', null, rec.title),
+      el('p', { class: 'muted small' }, rec.reason)
+    ),
+    el('div', { class: 'row' },
+      button({
+        label: 'Abrir mi plan',
+        variant: 'ghost',
+        onClick: () => ctx.navigate('plan')
+      }),
+      rec.subjectId ? button({
+        label: `Empezar ${rec.minutes} min`,
+        variant: 'primary',
+        onClick: () => ctx.navigate('practicar', { subject: rec.subjectId, topic: rec.topic || '' })
+      }) : null
+    )
   );
 }
 

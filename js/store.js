@@ -8,7 +8,24 @@ const VERSION = 2;
 export function defaultState() {
   return {
     version: VERSION,
-    settings: { theme: 'auto', courseId: 'eso4' },
+    settings: {
+      theme: 'auto',
+      courseId: 'eso4',
+      accent: 'cobalt',
+      goal: 'mejorar',
+      dailyMinutes: 20,
+      onboarded: false,
+      notificationsRead: [],
+      widgets: {
+        plan: true,
+        stats: true,
+        continue: true,
+        weak: true,
+        subjects: true,
+        exam: true,
+        focus: true
+      }
+    },
     answers: [],
     attempts: [],
     topicStats: {},
@@ -20,6 +37,7 @@ export function defaultState() {
     achievements: [],
     chat: { history: [] },
     feedback: [],
+    plan: { done: [] },
     lastActivity: { subjectId: null, topic: null }
   };
 }
@@ -78,10 +96,15 @@ function migrate(parsed) {
   const state = {
     ...base,
     ...parsed,
-    settings: { ...base.settings, ...(parsed.settings || {}) },
+    settings: {
+      ...base.settings,
+      ...(parsed.settings || {}),
+      widgets: { ...base.settings.widgets, ...(parsed.settings?.widgets || {}) }
+    },
     streak: { ...base.streak, ...(parsed.streak || {}) },
     study: { ...base.study, ...(parsed.study || {}) },
     chat: { ...base.chat, ...(parsed.chat || {}) },
+    plan: { ...base.plan, ...(parsed.plan || {}) },
     lastActivity: { ...base.lastActivity, ...(parsed.lastActivity || {}) }
   };
   state.version = VERSION;
@@ -151,6 +174,54 @@ export function createStore(storage) {
     setTheme(theme) {
       state.settings.theme = theme;
       commit();
+    },
+
+    updateSettings(patch = {}) {
+      state.settings = {
+        ...state.settings,
+        ...patch,
+        widgets: { ...state.settings.widgets, ...(patch.widgets || {}) }
+      };
+      commit();
+    },
+
+    setAccent(accent) {
+      state.settings.accent = accent || 'cobalt';
+      commit();
+    },
+
+    completeOnboarding({ courseId, goal, dailyMinutes, accent } = {}) {
+      state.settings.onboarded = true;
+      if (courseId) state.settings.courseId = courseId;
+      if (goal) state.settings.goal = goal;
+      if (dailyMinutes) state.settings.dailyMinutes = Number(dailyMinutes);
+      if (accent) state.settings.accent = accent;
+      commit();
+    },
+
+    completePlanTask(id) {
+      if (!id) return false;
+      if (!state.plan) state.plan = { done: [] };
+      if (!Array.isArray(state.plan.done)) state.plan.done = [];
+      if (state.plan.done.includes(id)) return false;
+      state.plan.done.push(id);
+      if (state.plan.done.length > 500) state.plan.done.splice(0, state.plan.done.length - 500);
+      commit();
+      return true;
+    },
+
+    markNotificationsRead(ids = []) {
+      const current = new Set(state.settings.notificationsRead || []);
+      let added = 0;
+      for (const id of ids) {
+        if (!id || current.has(id)) continue;
+        current.add(id);
+        added += 1;
+      }
+      if (!added) return 0;
+      state.settings.notificationsRead = [...current].slice(-300);
+      commit();
+      return added;
     },
 
     recordAnswer({ exerciseId, subjectId, topic, correct, mode = 'practica' }) {

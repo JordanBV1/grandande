@@ -31,6 +31,22 @@ del proveedor de IA protegida en el servidor.
   nuevas con IA.
 - **Progreso** — acierto por asignatura, temas dominados, puntos débiles,
   historial de simulacros, logros y exportación de datos.
+- **Plan e inteligencia** — Grandande Intelligence analiza intentos, temas
+  débiles, patrones de error y tiempo disponible para recomendar el siguiente
+  paso y construir un plan de siete días. Incluye XP, niveles y retos semanales.
+- **Mapa de conocimiento** — grafo SVG interactivo de asignaturas y temas, con
+  estado de dominio y acceso directo a la práctica.
+- **Command palette** — `Ctrl/Cmd + K` abre búsqueda global de módulos,
+  asignaturas, ejercicios y tarjetas, con atajos de teclado y acciones.
+- **Notificaciones y onboarding** — avisos locales de tarjetas, temas débiles y
+  plan pendiente; configuración inicial de curso, objetivo, tiempo diario y acento.
+- **Inicio configurable** — widgets que se pueden ocultar y mostrar desde la
+  command palette o la propia página.
+- **Temas de acento** — cobalto, bosque, ciruela y ámbar, en claro y oscuro.
+- **Modo offline** — service worker que precachea shell, JS, CSS y fuentes; la
+  app sigue disponible sin conexión (el tutor IA necesita red).
+- **Simulacro inteligente** — preselecciona la asignatura con más margen de
+  mejora según el historial local.
 - **Interfaz renovada** — barra lateral en escritorio, navegación inferior en
   móvil, tema claro y oscuro, y animaciones con Motion.
 - **Accesibilidad** — navegación por teclado, foco visible y respeto a
@@ -73,9 +89,14 @@ js/
   learning-profile.js   Perfil del alumno que se inyecta en el tutor
   motion.js             Barrel de compatibilidad del sistema de movimiento
   animations/           Configuración, presets, página, scroll, interacción e IA
+  intelligence.js       Análisis de debilidades, plan, XP, patrones y grafo
+  notifications.js      Avisos locales derivados del progreso
+  onboarding.js         Configuración inicial de curso, objetivo y tiempo
+  command-palette.js    Búsqueda global, comandos y atajos
+  dashboard-settings.js Configuración de widgets de Inicio
   utils.js              Utilidades de DOM, texto y fechas
   ui.js                 Barrel de componentes de interfaz
-  components/           Botones, tarjetas, chips, progreso, estadísticas…
+  components/           Botones, tarjetas, chips, progreso, grafo…
   data/
     exercises.js        Banco base y unión de todas las fuentes
     exercises-extra-*.js  Contenido curado adicional
@@ -87,6 +108,8 @@ js/
     tutor.js            Llamadas al tutor, tarjetas y corrección
   views/
     home.js tutor.js practice.js exam.js flashcards.js progress.js
+public/
+  sw.js                 Service worker del modo offline
 worker/                 Proxy de IA para producción (Cloudflare Worker)
   index.js              Adaptador Groq/OpenRouter/Workers AI/Anthropic
   lib.js                Funciones puras del proxy
@@ -146,6 +169,17 @@ Para actualizar Motion: `npm install motion@latest && npm run build`.
 El kit opcional `npx motion-ai` instala la skill y el MCP de Motion en los
 agentes de código. Es interactivo y no es necesario para ejecutar la app.
 
+## Atajos y command palette
+
+- `Ctrl/Cmd + K` o `/` — abrir búsqueda global y comandos.
+- `↑` / `↓` — navegar resultados; `Enter` — abrir; `Esc` — cerrar.
+- `g` seguido de `i`, `p`, `t`, `r`, `e`, `f` u `o` — Inicio, Plan, Tutor,
+  Practicar, Simulacro, Tarjetas o Progreso.
+- `n` — notificaciones.
+
+La búsqueda global incluye módulos, asignaturas, ejercicios y tarjetas del curso
+actual. Todo se calcula en el navegador.
+
 ## Ejecutar en local
 
 Instala dependencias y arranca Vite:
@@ -184,7 +218,8 @@ node --test tests/*.test.mjs
 
 Las pruebas cubren la corrección de respuestas, el repaso espaciado, la racha,
 los logros, la persistencia, el perfil de aprendizaje, la recuperación de
-contenido y el contrato del proxy. Actualmente son 38 y no requieren red.
+contenido, el motor de inteligencia, el plan adaptativo, las notificaciones y el
+contrato del proxy. Actualmente son 49 y no requieren red.
 
 ## Demo y despliegue
 
@@ -194,6 +229,10 @@ contenido y el contrato del proxy. Actualmente son 38 y no requieren red.
 GitHub Actions compila la app y publica `dist/` en Pages. El flujo está en
 `.github/workflows/deploy.yml`; en **Settings → Pages**, la fuente debe ser
 **GitHub Actions**.
+
+La primera visita instala un service worker que precachea el shell, JavaScript,
+CSS y fuentes. Después, la app puede abrirse sin conexión; el tutor IA y las
+correcciones que llaman al proxy necesitan red.
 
 ## Tutor IA: configuración y seguridad
 
@@ -274,6 +313,9 @@ menores.
 
 - La app **no pide nombre, correo ni teléfono**.
 - El progreso se guarda solo en `localStorage` del navegador.
+- Grandande Intelligence, el plan, el mapa de conocimiento, las notificaciones y
+  la búsqueda se calculan en el dispositivo; no envían datos a ningún servidor.
+- El service worker solo cachea archivos propios de la app para el modo offline.
 - No hay cuentas. El proxy opcional no guarda conversaciones: solo aplica
   límites y, si se configura KV, almacena valoraciones (nota, curso, asignatura y
   modo) durante un máximo de 180 días.
@@ -305,17 +347,27 @@ corrección con IA de desarrollo, tarjetas con repaso espaciado, progreso,
 logros, Pomodoro, memoria adaptativa del tutor, recuperación de contenido,
 feedback, proxy opcional gratuito con Groq, OpenRouter o Workers AI, voz en el
 tutor, rediseño editorial con Motion, build de Vite y componentes de UI
-extraídos. Incluye 38 pruebas automatizadas.
+extraídos. La capa 2.0 añade Grandande Intelligence, plan de siete días, mapa de
+conocimiento, XP y retos, command palette con búsqueda global, atajos,
+notificaciones, onboarding, acentos, dashboard configurable, simulacro
+inteligente y modo offline. Incluye 49 pruebas automatizadas.
 
 Pendiente o mejorable:
 
+- **AI Study Workspace:** subir PDF, resumir y conversar con documentos requiere
+  un backend de extracción y embeddings; no se simula en el navegador.
+- **Collaborative Study y sincronización:** requieren cuentas, base de datos y
+  reglas de privacidad; quedan fuera de una app local-first.
+- **Planes de suscripción y administración:** necesitan autenticación, pagos y
+  gestión de centros.
+- **AI Code Tutor:** no hay asignaturas de programación en el currículo actual.
+- **Exámenes generados desde cero:** el simulacro inteligente prioriza el banco
+  curado; generar preguntas nuevas con garantías exige revisión y proveedor IA.
 - Ampliar el banco de ejercicios y revisar el contenido por asignatura.
 - Desplegar el proxy con la clave del dueño y activar los límites por IP.
 - Añadir un índice vectorial y una biblioteca de apuntes para un RAG completo.
 - Añadir más preguntas abiertas con rúbricas y modelos de corrección.
-- Sincronización entre dispositivos (requiere backend y cuentas).
 - Ajuste fino del modelo, solo con consentimiento y datos suficientes.
-- Planificador semanal y biblioteca de apuntes.
 
 ## Autor
 
