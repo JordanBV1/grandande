@@ -122,7 +122,9 @@ marcada. El objetivo es que estudiar sea claro y sin ruido visual.
 
 Las transiciones usan [Motion](https://motion.dev), instalado desde npm y
 bundleado por Vite. `js/motion.js` envuelve la API y desactiva las animaciones
-con `prefers-reduced-motion`.
+con `prefers-reduced-motion`. Incluye transiciones de vista con dirección,
+revelado al hacer scroll, entrada escalonada de tarjetas y grupos, contadores,
+hover y press, modales animados y un indicador deslizante en la navegación.
 
 Para actualizar Motion: `npm install motion@latest && npm run build`.
 

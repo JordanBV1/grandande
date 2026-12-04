@@ -5,3 +5,4 @@ export { emptyState, loadingLine, confirmAction } from './feedback.js';
 export { pageHead, subjectButton } from './cards.js';
 export { chip } from './chips.js';
 export { button, iconButton } from './buttons.js';
+export { openModal } from './modal.js';

@@ -13,6 +13,7 @@ export function button({
   const classes = ['btn'];
   if (variant === 'primary') classes.push('btn-primary');
   else if (variant === 'ghost') classes.push('btn-ghost');
+  else if (variant === 'danger') classes.push('btn-danger');
   if (size === 'sm') classes.push('btn-sm');
   if (className) classes.push(className);
   return el('button', {

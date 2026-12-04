@@ -4,7 +4,7 @@ import { buildLearningProfile, profilePrompt } from '../learning-profile.js';
 import { animate } from '../motion.js';
 import { contextPrompt, retrieveContext } from '../services/retrieval.js';
 import { askTutor, errorMessage, reportFeedback } from '../services/tutor.js';
-import { toast } from '../ui.js';
+import { openModal, toast } from '../ui.js';
 import { clear, el, miniMarkdown, uid } from '../utils.js';
 
 const WELCOME = '¡Hola! Soy el tutor de Grandande. Te ayudo con ESO, Bachillerato y la EBAU: puedo explicarte un tema desde cero, resolver un ejercicio paso a paso, generar práctica o corregir tu respuesta. ¿Por dónde empezamos?';
@@ -129,8 +129,15 @@ export function render(root, ctx) {
     )
   ));
 
-  clearBtn.addEventListener('click', () => {
-    if (!messages.length || !window.confirm('¿Empezar una conversación nueva? Se borrará el historial de este chat.')) return;
+  clearBtn.addEventListener('click', async () => {
+    if (!messages.length) return;
+    const confirmed = await openModal({
+      title: 'Nueva conversación',
+      message: 'Se borrará el historial de este chat. Tus ejercicios y tu progreso no se tocan.',
+      confirmLabel: 'Empezar de nuevo',
+      cancelLabel: 'Cancelar'
+    });
+    if (!confirmed) return;
     messages = [];
     ctx.store.saveChat(messages);
     paint();
