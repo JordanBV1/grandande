@@ -192,8 +192,10 @@ actual. Todo se calcula en el navegador.
 ## Cuentas y sincronización (Supabase)
 
 El login se activa cuando existen `VITE_SUPABASE_URL` y
-`VITE_SUPABASE_ANON_KEY`. Si faltan, la app sigue funcionando en modo local y el
-panel de cuenta muestra los pasos de configuración.
+`VITE_SUPABASE_ANON_KEY`. Si faltan, la app arranca en la pantalla de conexión
+con un botón **Continuar en modo local**; así el cliente puede configurar
+Supabase más tarde sin dejar la app inutilizable. El modo local guarda el
+progreso en el navegador.
 
 1. Crea un proyecto en [Supabase](https://supabase.com).
 2. Abre **SQL Editor** y ejecuta `supabase/schema.sql`.

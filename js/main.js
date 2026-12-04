@@ -327,12 +327,28 @@ function maybeOnboarding() {
   }
 }
 
+let launched = false;
+
+async function launchApp() {
+  if (launched) return;
+  launched = true;
+  document.documentElement.classList.remove('auth-pending');
+  document.body.style.overflow = '';
+  boot();
+  try { await setupAccountUI(ctx); } catch (error) { console.warn('Grandande: no se pudo preparar la cuenta.', error); }
+  maybeOnboarding();
+}
+
 async function start() {
   if (!authConfigured) {
-    document.documentElement.classList.remove('auth-pending');
-    boot();
-    try { await setupAccountUI(ctx); } catch (error) { console.warn('Grandande: cuenta local.', error); }
-    maybeOnboarding();
+    if (sessionStorage.getItem('grandande.guest') === '1') {
+      await launchApp();
+      return;
+    }
+    showAuthScreen({
+      setup: true,
+      onGuest: () => { launchApp(); }
+    });
     return;
   }
 
@@ -347,10 +363,7 @@ async function start() {
       showAuthScreen();
       return;
     }
-    document.documentElement.classList.remove('auth-pending');
-    boot();
-    try { await setupAccountUI(ctx); } catch (error) { console.warn('Grandande: no se pudo preparar la cuenta.', error); }
-    maybeOnboarding();
+    await launchApp();
   } catch (error) {
     console.error('Grandande: no se pudo comprobar la sesión.', error);
     showAuthScreen({

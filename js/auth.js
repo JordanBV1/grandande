@@ -87,12 +87,12 @@ function field(label, input, hint) {
   );
 }
 
-export function showAuthScreen({ mode = 'signin', message = '', error = '' } = {}) {
+export function showAuthScreen({ mode = 'signin', message = '', error = '', setup = false, onGuest } = {}) {
   document.documentElement.classList.add('auth-pending');
   document.body.style.overflow = 'hidden';
   document.querySelector('.auth-screen')?.remove();
 
-  let currentMode = mode;
+  let currentMode = setup ? 'setup' : mode;
   const tabs = el('div', { class: 'auth-tabs', role: 'tablist', 'aria-label': 'Acceso' });
   const formArea = el('div', { class: 'auth-form-area' });
   const titleNode = el('h2');
@@ -109,13 +109,15 @@ export function showAuthScreen({ mode = 'signin', message = '', error = '' } = {
   setMessage(message || error, error ? 'bad' : message ? 'ok' : '');
 
   function renderTabs() {
-    titleNode.textContent = currentMode === 'signup'
-      ? 'Crea tu cuenta'
-      : currentMode === 'reset'
-        ? 'Recupera el acceso'
-        : currentMode === 'recovery'
-          ? 'Nueva contraseña'
-          : 'Entra en Grandande';
+    titleNode.textContent = currentMode === 'setup'
+      ? 'Conecta tus cuentas'
+      : currentMode === 'signup'
+        ? 'Crea tu cuenta'
+        : currentMode === 'reset'
+          ? 'Recupera el acceso'
+          : currentMode === 'recovery'
+            ? 'Nueva contraseña'
+            : 'Entra en Grandande';
     tabs.replaceChildren();
     const showTabs = currentMode === 'signin' || currentMode === 'signup';
     tabs.hidden = !showTabs;
@@ -134,6 +136,31 @@ export function showAuthScreen({ mode = 'signin', message = '', error = '' } = {
   function render() {
     renderTabs();
     formArea.replaceChildren();
+    if (currentMode === 'setup') {
+      formArea.append(el('div', { class: 'auth-setup' },
+        el('p', null, 'El acceso con cuentas ya está implementado. Para activarlo, el responsable del proyecto debe conectar Supabase.'),
+        el('pre', { class: 'auth-setup-code' }, 'VITE_SUPABASE_URL=https://tu-proyecto.supabase.co\nVITE_SUPABASE_ANON_KEY=tu-publishable-key'),
+        el('p', { class: 'muted small' }, 'Ejecuta supabase/schema.sql y añade las Redirect URLs en Authentication. Después, recarga la app.'),
+        el('div', { class: 'auth-setup-actions' },
+          el('button', {
+            class: 'btn btn-primary', type: 'button',
+            onclick: () => {
+              sessionStorage.setItem('grandande.guest', '1');
+              document.documentElement.classList.remove('auth-pending');
+              document.body.style.overflow = '';
+              document.querySelector('.auth-screen')?.remove();
+              onGuest?.();
+            }
+          }, 'Continuar en modo local'),
+          el('button', {
+            class: 'btn', type: 'button',
+            onclick: () => window.location.reload()
+          }, 'Ya está configurado: recargar')
+        ),
+        el('p', { class: 'auth-note' }, 'El modo local mantiene el progreso en este navegador. Cuando Supabase esté configurado, el login será obligatorio.')
+      ));
+      return;
+    }
     const isSignup = currentMode === 'signup';
     const isReset = currentMode === 'reset';
     const isRecovery = currentMode === 'recovery';

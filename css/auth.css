@@ -155,6 +155,27 @@ html.auth-pending .bottom-nav {
   font-size: 0.68rem;
   line-height: 1.45;
 }
+.auth-setup { display: flex; flex-direction: column; gap: var(--space-3); }
+.auth-setup > p { color: var(--text); line-height: 1.55; }
+.auth-setup-code {
+  overflow-x: auto;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--panel-2);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+.auth-setup-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: var(--space-2);
+}
+.auth-setup-actions .btn { width: 100%; }
 
 /* Cuenta */
 .account-trigger { position: relative; }
