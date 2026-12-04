@@ -40,6 +40,10 @@ del proveedor de IA protegida en el servidor.
   asignaturas, ejercicios y tarjetas, con atajos de teclado y acciones.
 - **Notificaciones y onboarding** — avisos locales de tarjetas, temas débiles y
   plan pendiente; configuración inicial de curso, objetivo, tiempo diario y acento.
+- **Cuentas con Supabase** — acceso por correo y contraseña, registro,
+  recuperación, sesión persistente, panel de cuenta y sincronización opcional del
+  progreso. El chat y las valoraciones no se suben. Las políticas RLS limitan
+  cada fila a su usuario.
 - **Inicio configurable** — widgets que se pueden ocultar y mostrar desde la
   command palette o la propia página.
 - **Temas de acento** — cobalto, bosque, ciruela y ámbar, en claro y oscuro.
@@ -80,6 +84,7 @@ css/
   base.css              Reset, shell y navegación
   components.css        Botones, tarjetas, formularios, progreso…
   views.css             Estilos específicos de cada vista
+  auth.css              Acceso, cuenta y panel de sincronización
 js/
   main.js               Arranque, enrutador por hash y tema
   config.js             Endpoint del servicio de IA
@@ -94,6 +99,8 @@ js/
   onboarding.js         Configuración inicial de curso, objetivo y tiempo
   command-palette.js    Búsqueda global, comandos y atajos
   dashboard-settings.js Configuración de widgets de Inicio
+  auth.js               Login, registro, sesión y sincronización Supabase
+  cloud.js              Utilidades puras de la copia en la nube
   utils.js              Utilidades de DOM, texto y fechas
   ui.js                 Barrel de componentes de interfaz
   components/           Botones, tarjetas, chips, progreso, grafo…
@@ -115,6 +122,8 @@ worker/                 Proxy de IA para producción (Cloudflare Worker)
   lib.js                Funciones puras del proxy
   wrangler.toml         Configuración de despliegue
   package.json          Scripts de Wrangler
+supabase/
+  schema.sql            Tabla de progreso y políticas RLS
 tests/                  Pruebas con el runner integrado de Node
 .github/workflows/      CI y despliegue de Pages
 dist/                   Build de producción (generado, no versionado)
@@ -180,6 +189,45 @@ agentes de código. Es interactivo y no es necesario para ejecutar la app.
 La búsqueda global incluye módulos, asignaturas, ejercicios y tarjetas del curso
 actual. Todo se calcula en el navegador.
 
+## Cuentas y sincronización (Supabase)
+
+El login se activa cuando existen `VITE_SUPABASE_URL` y
+`VITE_SUPABASE_ANON_KEY`. Si faltan, la app arranca en la pantalla de conexión
+con un botón **Continuar en modo local**; así el cliente puede configurar
+Supabase más tarde sin dejar la app inutilizable. El modo local guarda el
+progreso en el navegador.
+
+1. Crea un proyecto en [Supabase](https://supabase.com).
+2. Abre **SQL Editor** y ejecuta `supabase/schema.sql`.
+3. En **Authentication → Providers**, deja activo Email.
+4. En **Authentication → URL Configuration**, añade como Site URL y Redirect URL:
+   - `http://127.0.0.1:5173/grandande/`
+   - `http://127.0.0.1:4173/grandande/`
+   - `https://jordanbv1.github.io/grandande/`
+   - `https://jordanbv1.github.io/grandande/?auth=recovery`
+5. Copia `.env.example` a `.env.local` y rellena:
+   - `VITE_SUPABASE_URL`
+   - `VITE_SUPABASE_ANON_KEY`
+
+La **anon key es pública** y puede ir en el frontend. **Nunca** uses la
+`service_role` key en `VITE_*`, en el repositorio ni en el navegador. La
+protección real son las políticas RLS incluidas en el esquema.
+
+Para GitHub Pages, añade `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` en
+**Settings → Secrets and variables → Actions**. El workflow ya las pasa al build.
+Sin esos secretos, la web publicada funciona en modo local, sin login.
+
+Comportamiento de la sincronización:
+
+- Si la nube está vacía y el dispositivo tiene progreso, se sube al entrar.
+- Si la nube tiene progreso y el dispositivo está vacío, se carga.
+- Si ambos tienen progreso, no se sobrescribe nada: el panel de cuenta permite
+  elegir **Guardar ahora** o **Cargar de la nube**.
+- Se sincronizan ejercicios, simulacros, temas, tarjetas, plan y ajustes.
+- **No se sincronizan** el historial de chat ni las valoraciones.
+- Cambiar contraseña, confirmar el correo y el resto de flujos los gestiona
+  Supabase Auth.
+
 ## Ejecutar en local
 
 Instala dependencias y arranca Vite:
@@ -219,7 +267,7 @@ node --test tests/*.test.mjs
 Las pruebas cubren la corrección de respuestas, el repaso espaciado, la racha,
 los logros, la persistencia, el perfil de aprendizaje, la recuperación de
 contenido, el motor de inteligencia, el plan adaptativo, las notificaciones y el
-contrato del proxy. Actualmente son 49 y no requieren red.
+contrato del proxy. Actualmente son 52 y no requieren red.
 
 ## Demo y despliegue
 
@@ -311,14 +359,20 @@ menores.
 
 ## Privacidad y menores
 
-- La app **no pide nombre, correo ni teléfono**.
-- El progreso se guarda solo en `localStorage` del navegador.
+- **Sin login configurado**, la app no pide nombre, correo ni teléfono y el
+  progreso se queda en `localStorage`.
+- **Con login de Supabase activado**, Supabase Auth guarda el correo y la
+  contraseña cifrada; el progreso puede sincronizarse entre dispositivos. Las
+  políticas RLS impiden que un usuario lea o escriba la fila de otro.
+- El historial de chat y las valoraciones **no se sincronizan** con la nube.
+- La sincronización se puede usar sin subir el progreso local: el panel de cuenta
+  permite elegir guardar o cargar cuando hay datos en ambos lados.
 - Grandande Intelligence, el plan, el mapa de conocimiento, las notificaciones y
   la búsqueda se calculan en el dispositivo; no envían datos a ningún servidor.
 - El service worker solo cachea archivos propios de la app para el modo offline.
-- No hay cuentas. El proxy opcional no guarda conversaciones: solo aplica
-  límites y, si se configura KV, almacena valoraciones (nota, curso, asignatura y
-  modo) durante un máximo de 180 días.
+- El proxy de IA no guarda conversaciones: solo aplica límites y, si se configura
+  KV, almacena valoraciones (nota, curso, asignatura y modo) durante un máximo de
+  180 días.
 - Las valoraciones **no incluyen el texto del chat ni la IP**.
 - Las conversaciones con el tutor y las peticiones de corrección se envían al
   proveedor configurado: Groq, OpenRouter, Cloudflare Workers AI o Anthropic.
@@ -327,6 +381,9 @@ menores.
   sus servicios; no se almacena audio en la app.
 - El tutor está instruido para no pedir datos personales ni generar contenido
   inapropiado, pero **no sustituye la supervisión de un adulto**.
+- El registro pide confirmar que el estudiante tiene 14 años o más y cuenta con
+  autorización si es menor. El borrado de cuenta desde la propia app queda
+  pendiente; por ahora se gestiona desde el panel de Supabase.
 - Si se implanta en un centro educativo, deben revisarse el RGPD, la normativa
   de protección de menores y las condiciones del proveedor de IA.
 
@@ -350,16 +407,19 @@ tutor, rediseño editorial con Motion, build de Vite y componentes de UI
 extraídos. La capa 2.0 añade Grandande Intelligence, plan de siete días, mapa de
 conocimiento, XP y retos, command palette con búsqueda global, atajos,
 notificaciones, onboarding, acentos, dashboard configurable, simulacro
-inteligente y modo offline. Incluye 49 pruebas automatizadas.
+inteligente y modo offline. El login con Supabase añade registro, recuperación,
+sesión persistente y sincronización opcional con RLS. Incluye 52 pruebas
+automatizadas.
 
 Pendiente o mejorable:
 
 - **AI Study Workspace:** subir PDF, resumir y conversar con documentos requiere
   un backend de extracción y embeddings; no se simula en el navegador.
-- **Collaborative Study y sincronización:** requieren cuentas, base de datos y
-  reglas de privacidad; quedan fuera de una app local-first.
-- **Planes de suscripción y administración:** necesitan autenticación, pagos y
-  gestión de centros.
+- **Collaborative Study:** las salas compartidas requieren presencia en tiempo
+  real, moderación y reglas de privacidad.
+- **Borrado de cuenta desde la app y consentimiento parental verificado:** el
+  registro ya pide confirmación, pero falta un flujo legal completo.
+- **Planes de suscripción y administración:** necesitan pagos y gestión de centros.
 - **AI Code Tutor:** no hay asignaturas de programación en el currículo actual.
 - **Exámenes generados desde cero:** el simulacro inteligente prioriza el banco
   curado; generar preguntas nuevas con garantías exige revisión y proveedor IA.

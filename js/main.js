@@ -12,6 +12,13 @@ import {
   setupAmbient,
   setupTilt
 } from './motion.js';
+import {
+  authConfigured,
+  getSession,
+  isRecoveryFlow,
+  setupAccountUI,
+  showAuthScreen
+} from './auth.js';
 import { initCommandPalette } from './command-palette.js';
 import { openDashboardSettings } from './dashboard-settings.js';
 import { initNotificationCenter } from './notifications.js';
@@ -47,6 +54,7 @@ const ctx = {
   applyAccent,
   setAccent,
   toggleTheme,
+  applyPreferences: syncPreferences,
   rerender: () => renderRoute(),
   openOnboarding: () => openOnboarding(ctx),
   openDashboardSettings: () => openDashboardSettings(ctx),
@@ -69,6 +77,13 @@ function toggleTheme() {
   const next = resolveTheme(store.getState().settings.theme) === 'dark' ? 'light' : 'dark';
   store.setTheme(next);
   applyTheme(next);
+}
+
+function syncPreferences() {
+  const settings = store.getState().settings;
+  applyTheme(settings.theme);
+  applyAccent(settings.accent);
+  for (const select of document.querySelectorAll('.course-select')) select.value = settings.courseId;
 }
 
 async function showOfflineStatus() {
@@ -299,9 +314,6 @@ function boot() {
   initNotificationCenter(ctx);
   initCommandPalette(ctx);
   registerServiceWorker();
-  if (shouldShowOnboarding(store.getState())) {
-    window.setTimeout(() => openOnboarding(ctx), 450);
-  }
   window.addEventListener('hashchange', () => renderRoute(true));
   window.addEventListener('resize', () => {
     clearTimeout(resizeTimer);
@@ -309,4 +321,55 @@ function boot() {
   });
 }
 
-boot();
+function maybeOnboarding() {
+  if (shouldShowOnboarding(store.getState())) {
+    window.setTimeout(() => openOnboarding(ctx), 450);
+  }
+}
+
+let launched = false;
+
+async function launchApp() {
+  if (launched) return;
+  launched = true;
+  document.documentElement.classList.remove('auth-pending');
+  document.body.style.overflow = '';
+  boot();
+  try { await setupAccountUI(ctx); } catch (error) { console.warn('Grandande: no se pudo preparar la cuenta.', error); }
+  maybeOnboarding();
+}
+
+async function start() {
+  if (!authConfigured) {
+    if (sessionStorage.getItem('grandande.guest') === '1') {
+      await launchApp();
+      return;
+    }
+    showAuthScreen({
+      setup: true,
+      onGuest: () => { launchApp(); }
+    });
+    return;
+  }
+
+  if (isRecoveryFlow()) {
+    showAuthScreen({ mode: 'recovery' });
+    return;
+  }
+
+  try {
+    const session = await getSession();
+    if (!session) {
+      showAuthScreen();
+      return;
+    }
+    await launchApp();
+  } catch (error) {
+    console.error('Grandande: no se pudo comprobar la sesión.', error);
+    showAuthScreen({
+      error: 'No se pudo comprobar la sesión. Revisa la configuración de Supabase y vuelve a intentarlo.'
+    });
+  }
+}
+
+start();

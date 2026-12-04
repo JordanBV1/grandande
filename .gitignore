@@ -5,3 +5,6 @@ worker/.dev.vars
 .wrangler/
 dist/
 .vite/
+.env
+.env.*
+!.env.example

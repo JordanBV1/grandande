@@ -397,6 +397,19 @@ export function createStore(storage) {
         .filter(entry => entry.subjectId === subjectId && entry.seen >= 3 && entry.correct / entry.seen >= 0.8);
     },
 
+    hydrate(remote) {
+      if (!remote || typeof remote !== 'object') return;
+      const localChat = state.chat;
+      const localFeedback = state.feedback;
+      state = migrate({
+        ...state,
+        ...remote,
+        chat: localChat,
+        feedback: localFeedback
+      });
+      commit();
+    },
+
     resetProgress() {
       const settings = state.settings;
       const chat = state.chat;

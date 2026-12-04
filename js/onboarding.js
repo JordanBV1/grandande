@@ -46,7 +46,7 @@ export function openOnboarding(ctx) {
   function close(markComplete = true) {
     if (markComplete) {
       ctx.store.completeOnboarding({ ...draft, onboarded: true });
-      ctx.applyAccent?.(draft.accent);
+      ctx.applyPreferences?.();
       ctx.rerender?.();
     }
     if (keyHandler) {
@@ -75,7 +75,7 @@ export function openOnboarding(ctx) {
 
   function finish() {
     ctx.store.completeOnboarding(draft);
-    ctx.applyAccent?.(draft.accent);
+    ctx.applyPreferences?.();
     ctx.rerender?.();
     toast('Objetivos guardados. Tu plan ya está ajustado.', 'ok');
     close(false);
