@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es" data-theme="dark" data-accent="cobalt">
+<html lang="es" data-theme="dark" data-accent="cobalt" class="auth-pending">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/components.css">
 <link rel="stylesheet" href="css/views.css">
+<link rel="stylesheet" href="css/auth.css">
 <script>
 /* Aplica el tema guardado antes del primer pintado para evitar destellos. */
 (function () {
@@ -90,6 +91,10 @@
 
     <div class="sidebar-footer">
       <div class="sidebar-tools">
+        <button class="icon-btn account-trigger" type="button" data-account-open aria-label="Cuenta" title="Cuenta">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.4 3.5-5.2 7-5.2s6.2 1.8 7 5.2"/></svg>
+          <span class="account-initial" data-account-initial></span>
+        </button>
         <button class="icon-btn notif-trigger" type="button" data-notifications-open aria-label="Notificaciones" title="Notificaciones">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
           <span class="notif-badge" data-notification-badge hidden>0</span>
@@ -114,6 +119,10 @@
         <button class="icon-btn notif-trigger" type="button" data-notifications-open aria-label="Notificaciones" title="Notificaciones">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
           <span class="notif-badge" data-notification-badge hidden>0</span>
+        </button>
+        <button class="icon-btn account-trigger" type="button" data-account-open aria-label="Cuenta" title="Cuenta">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.4 3.5-5.2 7-5.2s6.2 1.8 7 5.2"/></svg>
+          <span class="account-initial" data-account-initial></span>
         </button>
         <button class="theme-toggle icon-btn" type="button" aria-label="Cambiar tema" title="Cambiar tema">🌙</button>
       </div>
