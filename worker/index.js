@@ -1,6 +1,6 @@
 /* Proxy de IA para Grandande.
    Convierte peticiones compatibles con OpenAI (las que ya envía el frontend)
-   en llamadas a Cloudflare Workers AI (gratuito) o a la API de Anthropic.
+   en llamadas a Groq, OpenRouter, Cloudflare Workers AI o Anthropic.
 
    Rutas:
    - POST /chat      → conversación (compatible con { messages })

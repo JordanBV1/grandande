@@ -5,11 +5,11 @@ preparar la **EBAU** con un tutor de inteligencia artificial, un banco de
 ejercicios corregidos, simulacros cronometrados, tarjetas de repaso espaciado y
 seguimiento del progreso.
 
-Es una aplicación **estática**: HTML, CSS y JavaScript modular, sin build y sin
-backend propio obligatorio. Se publica directamente en GitHub Pages y todo el
-progreso se guarda en el navegador del estudiante. Incluye un proxy opcional en
-`worker/` para producción, con la clave del proveedor de IA protegida en el
-servidor.
+Es una aplicación web construida con **Vite**: HTML, CSS y JavaScript modular.
+El build genera `dist/` y GitHub Actions lo publica en Pages. No necesita
+backend propio obligatorio y todo el progreso se guarda en el navegador del
+estudiante. Incluye un proxy opcional en `worker/` para producción, con la clave
+del proveedor de IA protegida en el servidor.
 
 ## Funcionalidades
 
@@ -54,45 +54,27 @@ El ajuste fino del modelo (*fine-tuning*) no se hace desde el navegador: requier
 recolectar datos con consentimiento, entrenar y evaluar. Queda fuera de esta
 versión.
 
-## Cómo aprende el tutor
-
-Una clave de API no hace que el modelo aprenda por sí solo: cada llamada es
-independiente. La adaptación se construye en tres capas:
-
-1. **Memoria del estudiante** — `js/learning-profile.js` resume curso, acierto,
-   temas débiles y fallos recientes, y ese perfil se inyecta en el prompt.
-2. **Contenido de referencia (RAG ligero)** — `js/services/retrieval.js` busca en
-   el banco de ejercicios los fragmentos relacionados con la pregunta y los
-   ofrece al modelo. Reduce invenciones y ancla la respuesta al temario propio.
-3. **Feedback** — cada respuesta del tutor se puede valorar. La valoración se
-   guarda en local y, si el proxy está configurado, se envía sin el texto de la
-   conversación.
-
-El ajuste fino del modelo (*fine-tuning*) no se hace desde el navegador: requiere
-recolectar datos con consentimiento, entrenar y evaluar. Queda fuera de esta
-versión.
-
 ## Estructura del proyecto
 
 ```
 index.html              Estructura y punto de entrada
+vite.config.js          Configuración del build y del servidor de desarrollo
 css/
   tokens.css            Variables de diseño (color, tipografía, espacio)
-  base.css              Reset y estructura general
-  components.css        Cabecera, navegación, botones, tarjetas, chips…
+  base.css              Reset, shell y navegación
+  components.css        Botones, tarjetas, formularios, progreso…
   views.css             Estilos específicos de cada vista
 js/
   main.js               Arranque, enrutador por hash y tema
-  config.js             Endpoint y modelo del servicio de IA
+  config.js             Endpoint del servicio de IA
   curriculum.js         Cursos, etapas y asignaturas
   store.js              Estado, progreso y persistencia en localStorage
   srs.js                Repaso espaciado (SM-2 simplificado)
   learning-profile.js   Perfil del alumno que se inyecta en el tutor
-  motion.js             Envoltorio de Motion y animaciones de la interfaz
+  motion.js             Animaciones con Motion (paquete npm)
   utils.js              Utilidades de DOM, texto y fechas
-  ui.js                 Componentes de interfaz reutilizables
-  vendor/
-    motion.js           Build UMD de Motion (servido sin bundler)
+  ui.js                 Barrel de componentes de interfaz
+  components/           Botones, tarjetas, chips, progreso, estadísticas…
   data/
     exercises.js        Banco base y unión de todas las fuentes
     exercises-extra-*.js  Contenido curado adicional
@@ -105,10 +87,13 @@ js/
   views/
     home.js tutor.js practice.js exam.js flashcards.js progress.js
 worker/                 Proxy de IA para producción (Cloudflare Worker)
-  index.js              Adaptador Anthropic, CORS, límites y feedback
+  index.js              Adaptador Groq/OpenRouter/Workers AI/Anthropic
+  lib.js                Funciones puras del proxy
   wrangler.toml         Configuración de despliegue
   package.json          Scripts de Wrangler
 tests/                  Pruebas con el runner integrado de Node
+.github/workflows/      CI y despliegue de Pages
+dist/                   Build de producción (generado, no versionado)
 ```
 
 ### Añadir contenido
@@ -135,44 +120,38 @@ lateral en escritorio, navegación inferior en móvil, paleta neutra con un úni
 acento índigo, tarjetas blancas, tema claro y oscuro y tipografía con jerarquía
 marcada. El objetivo es que estudiar sea claro y sin ruido visual.
 
-Las transiciones y microinteracciones usan [Motion](https://motion.dev). El
-build UMD se sirve desde `js/vendor/motion.js`, así que **no hay bundler**: el
-sitio sigue siendo estático. `js/motion.js` envuelve la API y desactiva las
-animaciones con `prefers-reduced-motion`.
+Las transiciones usan [Motion](https://motion.dev), instalado desde npm y
+bundleado por Vite. `js/motion.js` envuelve la API y desactiva las animaciones
+con `prefers-reduced-motion`.
 
-Para actualizar Motion:
-
-```bash
-npm install motion@latest
-npm run vendor:motion
-```
-
-`node_modules/` está ignorado; solo se versiona `js/vendor/motion.js`.
+Para actualizar Motion: `npm install motion@latest && npm run build`.
 
 El kit opcional `npx motion-ai` instala la skill y el MCP de Motion en los
 agentes de código. Es interactivo y no es necesario para ejecutar la app.
 
 ## Ejecutar en local
 
-La app usa módulos ES, así que necesita un servidor local (no funciona abriendo
-`index.html` con `file://`). No hace falta instalar dependencias para ejecutarla:
-Motion ya está vendorizado.
+Instala dependencias y arranca Vite:
 
 ```bash
-python -m http.server 8080 --bind 127.0.0.1
+npm install
+npm run dev
 ```
 
-Abre `http://127.0.0.1:8080`.
+Abre `http://127.0.0.1:5173/grandande/`.
 
-> **Importante:** usa `127.0.0.1`, no `localhost`. El servicio público de IA
-> rechaza peticiones con origen `localhost` (responde `403 Missing Turnstile
-> token`). Con `127.0.0.1` o con el dominio publicado funciona.
-
-También puedes usar:
+Para probar el build de producción:
 
 ```bash
-npm run serve
+npm run build
+npm run preview
 ```
+
+Abre `http://127.0.0.1:4173/grandande/`. `dist/` se genera y no se versiona.
+
+> **Importante:** usa `127.0.0.1`, no `localhost`. El worker permite los orígenes
+> `127.0.0.1:5173`, `127.0.0.1:4173` y `127.0.0.1:8080`; `localhost` no está en
+> la lista.
 
 ## Pruebas
 
@@ -195,16 +174,16 @@ contenido y el contrato del proxy. Actualmente son 38 y no requieren red.
 - **Demo:** https://jordanbv1.github.io/grandande/
 - **Repositorio:** https://github.com/JordanBV1/grandande
 
-GitHub Pages publica la rama `main` desde la raíz. Para replicarlo en otro
-repositorio: **Settings → Pages → Deploy from a branch → main / (root)**.
-No hay paso de build ni dependencias que instalar.
+GitHub Actions compila la app y publica `dist/` en Pages. El flujo está en
+`.github/workflows/deploy.yml`; en **Settings → Pages**, la fuente debe ser
+**GitHub Actions**.
 
 ## Tutor IA: configuración y seguridad
 
 La configuración vive en `js/config.js`:
 
 ```js
-export const TUTOR_PROXY_URL = ''; // URL del worker desplegado
+export const TUTOR_PROXY_URL = 'https://grandande-api.jordanblancartvienst.workers.dev';
 ```
 
 - Si está vacío, se usa un **servicio público sin clave**
@@ -308,7 +287,8 @@ banco ampliado a más de 400 ejercicios con seis modalidades, simulacro EBAU,
 corrección con IA de desarrollo, tarjetas con repaso espaciado, progreso,
 logros, Pomodoro, memoria adaptativa del tutor, recuperación de contenido,
 feedback, proxy opcional gratuito con Groq, OpenRouter o Workers AI, voz en el
-tutor y rediseño visual con Motion. Incluye 38 pruebas automatizadas.
+tutor, rediseño minimal con Motion, build de Vite y componentes de UI extraídos.
+Incluye 38 pruebas automatizadas.
 
 Pendiente o mejorable:
 
