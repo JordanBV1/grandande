@@ -1,65 +1,64 @@
-/* Utilidades de animación sobre Motion (build UMD vendorizado).
-   Si Motion no carga o el usuario prefiere movimiento reducido, todo es no-op. */
-const M = typeof window !== 'undefined' ? window.Motion : null;
-const EASE = [0.22, 1, 0.36, 1];
+/* Utilidades de animación sobre Motion.
+   Si el usuario prefiere movimiento reducido, todo es no-op. */
+import { animate as motionAnimate, stagger } from 'motion';
 
-export const hasMotion = Boolean(M);
+const EASE = [0.22, 1, 0.36, 1];
 
 export function prefersReducedMotion() {
   return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
 export function animate(target, keyframes, options = {}) {
-  if (!M || prefersReducedMotion() || !target) return null;
-  return M.animate(target, keyframes, options);
+  if (prefersReducedMotion() || !target) return null;
+  return motionAnimate(target, keyframes, options);
 }
 
 export function animateView(root) {
-  if (!M || prefersReducedMotion() || !root) return;
-  M.animate(root, { opacity: [0, 1] }, {
+  if (prefersReducedMotion() || !root) return;
+  motionAnimate(root, { opacity: [0, 1] }, {
     duration: 0.22,
     easing: 'ease-out',
     onComplete: () => { root.style.opacity = ''; }
   });
   const items = root.querySelectorAll('.hero, .card, .question-card');
   if (items.length) {
-    M.animate(items, {
+    motionAnimate(items, {
       opacity: [0, 1],
       transform: ['translateY(6px)', 'translateY(0)']
     }, {
       duration: 0.26,
-      delay: M.stagger(0.02),
+      delay: stagger(0.02),
       easing: EASE
     });
   }
 }
 
 export function staggerIn(container, selector, options = {}) {
-  if (!M || prefersReducedMotion() || !container) return;
+  if (prefersReducedMotion() || !container) return;
   const items = container.querySelectorAll(selector);
   if (!items.length) return;
-  M.animate(items, {
+  motionAnimate(items, {
     opacity: [0, 1],
     transform: ['translateY(10px)', 'translateY(0)']
   }, {
-    duration: 0.32,
-    delay: M.stagger(0.03),
+    duration: 0.3,
+    delay: stagger(0.03),
     easing: EASE,
     ...options
   });
 }
 
 export function popIn(target) {
-  if (!M || prefersReducedMotion() || !target) return;
-  M.animate(target, {
+  if (prefersReducedMotion() || !target) return;
+  motionAnimate(target, {
     opacity: [0, 1],
     transform: ['translateY(4px)', 'translateY(0)']
   }, { duration: 0.2, easing: EASE });
 }
 
 export function flipIn(target) {
-  if (!M || prefersReducedMotion() || !target) return;
-  M.animate(target, {
+  if (prefersReducedMotion() || !target) return;
+  motionAnimate(target, {
     opacity: [0, 1],
     transform: ['translateY(8px)', 'translateY(0)']
   }, { duration: 0.28, easing: EASE });

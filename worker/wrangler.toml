@@ -13,7 +13,7 @@ PROVIDER = "groq"
 MODEL = "qwen/qwen3.8-27b"
 MAX_TOKENS = "1200"
 TEMPERATURE = "0.4"
-ALLOWED_ORIGIN = "https://jordanbv1.github.io,http://127.0.0.1:8080"
+ALLOWED_ORIGIN = "https://jordanbv1.github.io,http://127.0.0.1:8080,http://127.0.0.1:5173,http://127.0.0.1:4173"
 RATE_LIMIT_PER_HOUR = "40"
 
 # Claves: secretos de Wrangler, nunca en este archivo.

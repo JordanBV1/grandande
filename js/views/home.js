@@ -1,6 +1,6 @@
 /* Panel de inicio: bienvenida, progreso, continuación y concentración. */
 import { courseLabel, getSubject, subjectLabel, subjectsForCourse } from '../curriculum.js';
-import { emptyState, statTile, subjectButton, toast } from '../ui.js';
+import { button, emptyState, statTile, subjectButton, toast } from '../ui.js';
 import { clear, el, formatClock } from '../utils.js';
 
 const FOCUS_MINUTES = 25;
@@ -62,8 +62,8 @@ export function render(root, ctx) {
           'Un examen cronometrado por asignatura, con preguntas de opción múltiple, verdadero/falso y respuesta corta. Las respuestas abiertas se pueden corregir con IA.'
         ),
         el('div', { class: 'row mt-4' },
-          el('button', { class: 'btn btn-primary', type: 'button', onclick: () => ctx.navigate('simulacro') }, 'Preparar simulacro'),
-          el('button', { class: 'btn btn-ghost', type: 'button', onclick: () => ctx.navigate('progreso') }, 'Ver mi progreso')
+          button({ label: 'Preparar simulacro', variant: 'primary', onClick: () => ctx.navigate('simulacro') }),
+          button({ label: 'Ver mi progreso', variant: 'ghost', onClick: () => ctx.navigate('progreso') })
         )
       )
     ),
@@ -92,8 +92,8 @@ function hero(ctx, state, courseId, overall) {
           : el('span', null, 'Empieza hoy tu racha de estudio')
       ),
       el('div', { class: 'row' },
-        el('button', { class: 'btn btn-primary', type: 'button', onclick: () => ctx.navigate('tutor') }, 'Preguntar al tutor'),
-        el('button', { class: 'btn', type: 'button', onclick: () => ctx.navigate('practicar') }, 'Practicar')
+        button({ label: 'Preguntar al tutor', variant: 'primary', onClick: () => ctx.navigate('tutor') }),
+        button({ label: 'Practicar', onClick: () => ctx.navigate('practicar') })
       )
     )
   );
@@ -127,14 +127,16 @@ function continueSection(ctx, state, courseId, subjects) {
       )
     ),
     el('div', { class: 'row' },
-      el('button', {
-        class: 'btn btn-primary', type: 'button',
-        onclick: () => ctx.navigate('practicar', { subject: subject.id, topic: topic || '' })
-      }, 'Seguir practicando'),
-      el('button', {
-        class: 'btn btn-ghost', type: 'button',
-        onclick: () => ctx.navigate('tutor', { subject: subject.id })
-      }, 'Preguntar al tutor')
+      button({
+        label: 'Seguir practicando',
+        variant: 'primary',
+        onClick: () => ctx.navigate('practicar', { subject: subject.id, topic: topic || '' })
+      }),
+      button({
+        label: 'Preguntar al tutor',
+        variant: 'ghost',
+        onClick: () => ctx.navigate('tutor', { subject: subject.id })
+      })
     )
   );
 }

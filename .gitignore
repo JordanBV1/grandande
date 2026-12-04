@@ -3,3 +3,5 @@ node_modules/
 .dev.vars
 worker/.dev.vars
 .wrangler/
+dist/
+.vite/
