@@ -198,7 +198,8 @@ Supabase más tarde sin dejar la app inutilizable. El modo local guarda el
 progreso en el navegador.
 
 1. Crea un proyecto en [Supabase](https://supabase.com).
-2. Abre **SQL Editor** y ejecuta `supabase/schema.sql`.
+2. Abre **SQL Editor** y ejecuta `supabase/schema.sql` (crea la tabla en el
+   esquema `api`, que es el que expone el proyecto del tutor).
 3. En **Authentication → Providers**, deja activo Email.
 4. En **Authentication → URL Configuration**, añade como Site URL y Redirect URL:
    - `http://127.0.0.1:5173/grandande/`
