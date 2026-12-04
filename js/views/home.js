@@ -1,6 +1,6 @@
 /* Panel de inicio: bienvenida, progreso, continuación y concentración. */
 import { courseLabel, getSubject, subjectLabel, subjectsForCourse } from '../curriculum.js';
-import { button, emptyState, statTile, subjectButton, toast } from '../ui.js';
+import { button, emptyState, progressRing, statTile, subjectButton, toast } from '../ui.js';
 import { clear, el, formatClock } from '../utils.js';
 
 const FOCUS_MINUTES = 25;
@@ -45,8 +45,11 @@ export function render(root, ctx) {
             const detail = stats.total
               ? `${stats.total} ejercicios · ${stats.accuracy} % acierto`
               : subject.description;
-            return subjectButton(subject, subjectLabel(subject.id, courseId), detail, () => {
-              ctx.navigate('practicar', { subject: subject.id });
+            return subjectButton(subject, subjectLabel(subject.id, courseId), detail, event => {
+              ctx.navigate('practicar', { subject: subject.id }, {
+                shared: event.currentTarget,
+                subjectId: subject.id
+              });
             });
           })
         )
@@ -94,6 +97,10 @@ function hero(ctx, state, courseId, overall) {
         button({ label: 'Preguntar al tutor', variant: 'primary', onClick: () => ctx.navigate('tutor') }),
         button({ label: 'Practicar', onClick: () => ctx.navigate('practicar') })
       )
+    ),
+    el('div', { class: 'hero-aside' },
+      progressRing(overall.accuracy, 'Acierto', 112, 6),
+      el('span', { class: 'hero-aside-label' }, 'Progreso global')
     )
   );
 }

@@ -1,3 +1,4 @@
+import { stagger } from 'motion';
 import { animate, prefersReducedMotion } from '../motion.js';
 import { el, uid } from '../utils.js';
 import { button } from './buttons.js';
@@ -23,16 +24,15 @@ export function openModal({
       variant: danger ? 'danger' : 'primary',
       onClick: () => close(true)
     });
+    const titleNode = el('h2', { class: 'modal-title', id: titleId }, title);
+    const messageNode = message ? el('p', { class: 'modal-message' }, message) : null;
+    const actionsNode = el('div', { class: 'modal-actions' }, cancelBtn, confirmBtn);
     const dialog = el('div', {
       class: 'modal',
       role: 'dialog',
       'aria-modal': 'true',
       'aria-labelledby': titleId
-    },
-      el('h2', { class: 'modal-title', id: titleId }, title),
-      message ? el('p', { class: 'modal-message' }, message) : null,
-      el('div', { class: 'modal-actions' }, cancelBtn, confirmBtn)
-    );
+    }, titleNode, messageNode, actionsNode);
 
     overlay.appendChild(dialog);
     document.body.appendChild(overlay);
@@ -61,7 +61,7 @@ export function openModal({
       document.body.style.overflow = '';
       if (previousFocus && document.contains(previousFocus)) previousFocus.focus();
       resolve(result);
-      if (prefersReducedMotion()) {
+      if (prefersReducedMotion() || document.hidden) {
         overlay.remove();
         return;
       }
@@ -72,12 +72,16 @@ export function openModal({
       }, { duration: 0.16, easing: 'ease-in' });
     }
 
-    if (!prefersReducedMotion()) {
+    if (!prefersReducedMotion() && !document.hidden) {
       animate(overlay, { opacity: [0, 1] }, { duration: 0.18, easing: 'ease-out' });
       animate(dialog, {
         opacity: [0, 1],
         transform: ['scale(0.97) translateY(8px)', 'scale(1) translateY(0)']
       }, { duration: 0.22, easing: [0.22, 1, 0.36, 1] });
+      animate([titleNode, messageNode, actionsNode].filter(Boolean), {
+        opacity: [0, 1],
+        transform: ['translateY(6px)', 'translateY(0)']
+      }, { duration: 0.2, delay: stagger(0.05), easing: [0.22, 1, 0.36, 1] });
     }
   });
 }

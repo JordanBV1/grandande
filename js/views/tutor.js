@@ -1,10 +1,10 @@
 /* Tutor IA: conversación, acciones rápidas y contexto de curso/asignatura. */
 import { getSubject, subjectLabel, subjectsForCourse } from '../curriculum.js';
 import { buildLearningProfile, profilePrompt } from '../learning-profile.js';
-import { animate } from '../motion.js';
+import { animate, revealAssistantMessage } from '../motion.js';
 import { contextPrompt, retrieveContext } from '../services/retrieval.js';
 import { askTutor, errorMessage, reportFeedback } from '../services/tutor.js';
-import { openModal, toast } from '../ui.js';
+import { openModal, skeletonLines, toast } from '../ui.js';
 import { clear, el, miniMarkdown, uid } from '../utils.js';
 
 const WELCOME = '¡Hola! Soy el tutor de Grandande. Te ayudo con ESO, Bachillerato y la EBAU: puedo explicarte un tema desde cero, resolver un ejercicio paso a paso, generar práctica o corregir tu respuesta. ¿Por dónde empezamos?';
@@ -288,9 +288,17 @@ export function render(root, ctx) {
     sendBtn.disabled = true;
     const bubble = el('div', { class: 'msg agent' },
       el('span', { class: 'who' }, 'Tutor Grandande'),
-      el('span', { class: 'body' }, el('span', { class: 'typing', 'aria-label': 'El tutor está escribiendo' },
-        el('span'), el('span'), el('span')
-      ))
+      el('span', { class: 'body' },
+        el('span', { class: 'thinking-block' },
+          el('span', { class: 'thinking-label' },
+            'Pensando',
+            el('span', { class: 'typing', 'aria-label': 'El tutor está pensando' },
+              el('span'), el('span'), el('span')
+            )
+          ),
+          skeletonLines(3)
+        )
+      )
     );
     const body = bubble.querySelector('.body');
     chat.appendChild(bubble);
@@ -324,6 +332,7 @@ export function render(root, ctx) {
       messages.push(assistantMessage);
       ctx.store.saveChat(messages);
       body.innerHTML = miniMarkdown(result.text);
+      revealAssistantMessage(body);
       bubble.appendChild(feedbackRow(assistantMessage));
     } else {
       clear(body).append(
