@@ -7,7 +7,7 @@ import { append, clear, download, el, formatDate, todayISO } from '../utils.js';
 export function render(root, ctx) {
   const content = el('div', { class: 'stack' });
   clear(root).appendChild(el('div', { class: 'stack' },
-    pageHead('Mi progreso', 'Todo se guarda solo en este navegador. No se envía a ningún servidor.'),
+    pageHead('Mi progreso', 'Tu progreso se guarda en este navegador y, si tienes cuenta, se sincroniza con la nube.'),
     content
   ));
 
@@ -163,7 +163,7 @@ export function render(root, ctx) {
           }, 'Borrar progreso')
         ),
         el('p', { class: 'small muted mt-3' },
-          'Grandande no pide nombre, correo ni teléfono. El progreso se guarda en el almacenamiento local de este navegador y se pierde si borras los datos del sitio.'
+          'El progreso local se guarda por cuenta en este navegador. Si borras los datos del sitio, se recupera al iniciar sesión; el chat y las valoraciones no se sincronizan.'
         )
       )
     );

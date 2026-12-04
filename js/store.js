@@ -1,5 +1,5 @@
 /* Estado del estudiante y persistencia local.
-   Todo el progreso vive en el navegador (localStorage). No se envía a ningún servidor. */
+   El progreso vive en localStorage, separado por cuenta. Con sesión se sincroniza con Supabase. */
 import { daysBetween, todayISO, uid } from './utils.js';
 
 export const STORAGE_KEY = 'grandande.v2';
