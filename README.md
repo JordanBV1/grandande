@@ -71,7 +71,8 @@ js/
   store.js              Estado, progreso y persistencia en localStorage
   srs.js                Repaso espaciado (SM-2 simplificado)
   learning-profile.js   Perfil del alumno que se inyecta en el tutor
-  motion.js             Animaciones con Motion (paquete npm)
+  motion.js             Barrel de compatibilidad del sistema de movimiento
+  animations/           Configuración, presets, página, scroll, interacción e IA
   utils.js              Utilidades de DOM, texto y fechas
   ui.js                 Barrel de componentes de interfaz
   components/           Botones, tarjetas, chips, progreso, estadísticas…
@@ -126,10 +127,19 @@ Las fuentes se empaquetan con `@fontsource-variable/fraunces` y
 externas.
 
 Las transiciones usan [Motion](https://motion.dev), instalado desde npm y
-bundleado por Vite. `js/motion.js` envuelve la API y desactiva las animaciones
-con `prefers-reduced-motion`. Incluye transiciones de vista con dirección,
-revelado al hacer scroll, entrada escalonada de tarjetas y grupos, contadores,
-hover y press, modales animados y un indicador deslizante en la navegación.
+bundleado por Vite. El sistema está centralizado en `js/animations/`:
+
+- `config.js` — duraciones, curvas y respeto a `prefers-reduced-motion`.
+- `presets.js` — fade, escala, stagger y contadores.
+- `page.js` — transiciones de vista con dirección.
+- `scroll.js` — revelado con `inView`.
+- `interactions.js` — fondo ambiental, tilt 3D y dibujo de iconos SVG.
+- `ai.js` — aparición progresiva de respuestas del tutor.
+
+`js/motion.js` queda como barrel de compatibilidad. Incluye fondo ambiental,
+transición compartida de asignatura a práctica, anillo de progreso real, hover
+y press, modal animado con foco atrapado, skeleton de pensamiento del tutor e
+indicador deslizante de navegación. Todo se desactiva con movimiento reducido.
 
 Para actualizar Motion: `npm install motion@latest && npm run build`.
 

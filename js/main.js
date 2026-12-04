@@ -6,8 +6,11 @@ import {
   animate,
   animateCounters,
   animateView,
+  drawSvgIcons,
   prefersReducedMotion,
-  revealOnScroll
+  revealOnScroll,
+  setupAmbient,
+  setupTilt
 } from './motion.js';
 import { createStore } from './store.js';
 import { render as renderHome } from './views/home.js';
@@ -42,6 +45,7 @@ let lastView = null;
 let hasRendered = false;
 let navReady = false;
 let resizeTimer = null;
+let sharedTransition = null;
 
 function parseHash() {
   const raw = decodeURIComponent(window.location.hash.replace(/^#\/?/, '')) || 'inicio';
@@ -52,7 +56,20 @@ function parseHash() {
   return { view, params };
 }
 
-function navigate(view, params = {}) {
+function navigate(view, params = {}, options = {}) {
+  if (options.shared && !prefersReducedMotion()) {
+    try {
+      sharedTransition = {
+        clone: options.shared.cloneNode(true),
+        rect: options.shared.getBoundingClientRect(),
+        subjectId: options.subjectId || ''
+      };
+    } catch {
+      sharedTransition = null;
+    }
+  } else if (!options.shared) {
+    sharedTransition = null;
+  }
   const query = new URLSearchParams(
     Object.entries(params).filter(([, value]) => value !== null && value !== undefined && value !== '')
   ).toString();
@@ -87,10 +104,58 @@ function renderRoute(focus = false) {
   animateView(main, direction);
   revealOnScroll(main);
   animateCounters(main);
+  setupTilt(main);
+  playSharedTransition(main);
   updateNavIndicator();
   lastView = route.view;
   hasRendered = true;
   if (focus) main.focus({ preventScroll: true });
+}
+
+function playSharedTransition(main) {
+  if (!sharedTransition) return;
+  const transition = sharedTransition;
+  sharedTransition = null;
+  if (document.hidden) return;
+  const destination = transition.subjectId
+    ? main.querySelector(`[data-subject="${transition.subjectId}"]`)
+    : null;
+  if (!destination) return;
+  const target = destination.getBoundingClientRect();
+  if (!target.width || !target.height) return;
+
+  const clone = transition.clone;
+  clone.classList.add('shared-clone');
+  clone.setAttribute('aria-hidden', 'true');
+  clone.removeAttribute('data-tilt-ready');
+  clone.style.transform = 'none';
+  Object.assign(clone.style, {
+    position: 'fixed',
+    left: `${transition.rect.left}px`,
+    top: `${transition.rect.top}px`,
+    width: `${transition.rect.width}px`,
+    height: `${transition.rect.height}px`,
+    margin: '0',
+    zIndex: '100',
+    pointerEvents: 'none'
+  });
+  document.body.appendChild(clone);
+
+  const removeClone = () => {
+    if (clone.isConnected) clone.remove();
+  };
+  window.setTimeout(removeClone, 700);
+  animate(clone, {
+    left: `${target.left}px`,
+    top: `${target.top}px`,
+    width: `${target.width}px`,
+    height: `${target.height}px`,
+    opacity: [1, 0.85]
+  }, {
+    duration: 0.48,
+    easing: [0.22, 1, 0.36, 1],
+    onComplete: removeClone
+  });
 }
 
 function updateNavIndicator() {
@@ -114,7 +179,7 @@ function updateNavIndicator() {
       width: `${active.offsetWidth}px`,
       height: `${active.offsetHeight}px`
     };
-    if (!navReady || prefersReducedMotion()) {
+    if (!navReady || prefersReducedMotion() || document.hidden) {
       Object.assign(indicator.style, position, { opacity: '1' });
     } else {
       animate(indicator, { ...position, opacity: 1 }, { duration: 0.25, easing: [0.22, 1, 0.36, 1] });
@@ -179,6 +244,8 @@ function boot() {
   setupTheme();
   if (!window.location.hash) window.history.replaceState(null, '', '#/inicio');
   renderRoute();
+  setupAmbient();
+  drawSvgIcons();
   window.addEventListener('hashchange', () => renderRoute(true));
   window.addEventListener('resize', () => {
     clearTimeout(resizeTimer);

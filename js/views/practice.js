@@ -78,6 +78,7 @@ export function render(root, ctx) {
         el('div', { class: 'chips', role: 'group', 'aria-label': 'Asignatura' },
           ...subjects.map(item => el('button', {
             type: 'button', class: 'chip', 'aria-pressed': String(item.id === subjectId),
+            'data-subject': item.id,
             onclick: () => { subjectId = item.id; topicFilter = ''; renderSetup(); }
           }, subjectLabel(item.id, courseId)))
         ),

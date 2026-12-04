@@ -8,7 +8,12 @@ export function pageHead(title, subtitle) {
 }
 
 export function subjectButton(subject, name, description, onClick) {
-  return el('button', { type: 'button', class: 'subject-link', onclick: onClick },
+  return el('button', {
+    type: 'button',
+    class: 'subject-link',
+    'data-tilt': '2.5',
+    onclick: onClick
+  },
     el('span', { class: 'ico mark', 'aria-hidden': 'true' }, subject.mark || subject.icon),
     el('span', { class: 'txt' },
       el('strong', null, name),
