@@ -49,7 +49,10 @@ export function render(root, ctx) {
               .map(subject => {
                 const stats = ctx.store.subjectStats(subject.id);
                 return el('div', { class: 'subject-progress-item' },
-                  el('span', { class: 'name' }, `${subject.icon} ${subjectLabel(subject.id, courseId)}`),
+                  el('span', { class: 'name' },
+                    el('span', { class: 'mark', 'aria-hidden': 'true' }, subject.mark || ''),
+                    subjectLabel(subject.id, courseId)
+                  ),
                   el('span', { class: 'value' }, `${stats.correct}/${stats.total} · ${stats.accuracy} %`),
                   progressBar(stats.accuracy, subjectLabel(subject.id, courseId))
                 );

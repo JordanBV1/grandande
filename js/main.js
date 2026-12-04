@@ -1,4 +1,6 @@
 /* Arranque de Grandande: enrutador, cabecera, tema y transiciones. */
+import '@fontsource-variable/inter';
+import '@fontsource-variable/fraunces';
 import { COURSES, courseLabel } from './curriculum.js';
 import {
   animate,

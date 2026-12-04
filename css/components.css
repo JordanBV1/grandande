@@ -36,14 +36,14 @@ select:focus-visible, .input:focus-visible { border-color: var(--accent-solid); 
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  padding: 0.65rem 1rem;
+  padding: 0.62rem 1rem;
   min-height: 42px;
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-sm);
   background: var(--panel);
   color: var(--text);
   font-size: var(--step-0);
-  font-weight: 600;
+  font-weight: 500;
   text-decoration: none;
   transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
 }
@@ -56,13 +56,13 @@ select:focus-visible, .input:focus-visible { border-color: var(--accent-solid); 
   border-color: var(--accent-solid);
   color: #fff;
 }
-.btn-primary:hover { background: #4338ca; border-color: #4338ca; }
+.btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
 .btn-danger {
   background: var(--bad);
   border-color: var(--bad);
   color: #fff;
 }
-.btn-danger:hover { background: #912018; border-color: #912018; }
+.btn-danger:hover { filter: brightness(0.9); }
 
 .btn-ghost { background: transparent; border-color: transparent; }
 .btn-ghost:hover { background: var(--panel-2); border-color: var(--border); }
@@ -75,8 +75,8 @@ select:focus-visible, .input:focus-visible { border-color: var(--accent-solid); 
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  padding: clamp(1rem, 1.8vw, 1.4rem);
-  box-shadow: var(--shadow-sm);
+  padding: clamp(1.1rem, 2vw, 1.6rem);
+  box-shadow: none;
 }
 .card-title {
   display: flex;
@@ -85,7 +85,11 @@ select:focus-visible, .input:focus-visible { border-color: var(--accent-solid); 
   gap: var(--space-3);
   margin-bottom: var(--space-4);
 }
-.card-title h2, .card-title h3 { font-size: var(--step-1); font-weight: 700; }
+.card-title h2, .card-title h3 {
+  font-family: var(--font-display);
+  font-size: var(--step-1);
+  font-weight: 600;
+}
 .card-title p { color: var(--muted); font-size: var(--step--1); margin-top: 2px; }
 
 .card-interactive {
@@ -109,12 +113,12 @@ select:focus-visible, .input:focus-visible { border-color: var(--accent-solid); 
   gap: 6px;
   padding: 0.42rem 0.75rem;
   min-height: 36px;
-  border-radius: var(--radius);
+  border-radius: var(--radius-sm);
   border: 1px solid var(--border);
   background: var(--panel);
   color: var(--text);
   font-size: var(--step--1);
-  font-weight: 600;
+  font-weight: 500;
   transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease;
 }
 .chip:hover { border-color: var(--border-strong); background: var(--panel-2); transform: translateY(-1px); }
@@ -129,11 +133,11 @@ select:focus-visible, .input:focus-visible { border-color: var(--accent-solid); 
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 0.18rem 0.5rem;
-  border-radius: 6px;
-  font-size: 0.68rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.66rem;
   font-weight: 600;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   border: 1px solid var(--border);
   color: var(--muted);
@@ -151,7 +155,7 @@ select:focus-visible, .input:focus-visible { border-color: var(--accent-solid); 
 /* ---------- Progreso ---------- */
 .progress {
   --value: 0%;
-  height: 6px;
+  height: 4px;
   border-radius: var(--radius-pill);
   background: var(--panel-3);
   overflow: hidden;
@@ -176,22 +180,30 @@ select:focus-visible, .input:focus-visible { border-color: var(--accent-solid); 
 
 /* ---------- Estadísticas ---------- */
 .stat {
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  padding: var(--space-4);
-  box-shadow: var(--shadow-sm);
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  padding: var(--space-4) 0 0;
+  box-shadow: none;
 }
 .stat-value {
   font-family: var(--font-display);
-  font-size: var(--step-2);
-  font-weight: 700;
+  font-size: clamp(2rem, 3vw, 2.75rem);
+  font-weight: 500;
   color: var(--text-strong);
-  line-height: 1.05;
-  letter-spacing: -0.03em;
+  line-height: 1;
+  letter-spacing: -0.035em;
   font-variant-numeric: tabular-nums;
 }
-.stat-label { color: var(--muted); font-size: var(--step--1); margin-top: 3px; }
+.stat-label {
+  color: var(--muted);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-top: var(--space-2);
+}
 
 /* ---------- Estados vacíos y avisos ---------- */
 .empty {
@@ -200,7 +212,7 @@ select:focus-visible, .input:focus-visible { border-color: var(--accent-solid); 
   border: 1px dashed var(--border-strong);
   border-radius: var(--radius-lg);
   color: var(--muted);
-  background: var(--panel-2);
+  background: transparent;
 }
 .empty .empty-icon { font-size: 30px; margin-bottom: var(--space-2); opacity: 0.8; }
 .empty h3 { color: var(--text); margin-bottom: var(--space-2); font-weight: 700; }
@@ -267,9 +279,9 @@ select:focus-visible, .input:focus-visible { border-color: var(--accent-solid); 
 .page-head { margin-bottom: var(--space-5); }
 .page-head h2 {
   font-size: var(--step-3);
-  letter-spacing: -0.035em;
-  font-weight: 700;
-  line-height: 1.08;
+  letter-spacing: -0.03em;
+  font-weight: 600;
+  line-height: 1.02;
 }
 .page-head p { color: var(--muted); margin-top: var(--space-2); max-width: 62ch; }
 
@@ -292,7 +304,7 @@ select:focus-visible, .input:focus-visible { border-color: var(--accent-solid); 
   padding: var(--space-5);
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
 }
-.modal-title { font-size: var(--step-1); font-weight: 700; }
+.modal-title { font-family: var(--font-display); font-size: var(--step-2); font-weight: 600; }
 .modal-message {
   color: var(--muted);
   margin-top: var(--space-2);

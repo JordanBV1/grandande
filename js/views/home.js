@@ -86,7 +86,6 @@ function hero(ctx, state, courseId, overall) {
       el('h2', null, `${greeting()}, estudiante de ${courseLabel(courseId)}`),
       el('p', null, 'Tu tutor, tus ejercicios y tu progreso en un mismo sitio. Empieza por donde lo dejaste o pregunta lo que necesites.'),
       el('div', { class: 'streak-pill' },
-        el('span', { 'aria-hidden': 'true' }, '🔥'),
         streak > 0
           ? el('span', null, 'Racha actual: ', el('strong', null, `${streak} ${streak === 1 ? 'día' : 'días'}`))
           : el('span', null, 'Empieza hoy tu racha de estudio')
@@ -120,7 +119,7 @@ function continueSection(ctx, state, courseId, subjects) {
   const name = subjectLabel(subject.id, courseId);
   return el('section', { class: 'card continue-card' },
     el('div', { class: 'continue-main' },
-      el('span', { class: 'ico', 'aria-hidden': 'true' }, subject.icon),
+      el('span', { class: 'ico mark', 'aria-hidden': 'true' }, subject.mark || subject.icon),
       el('div', null,
         el('h3', null, last.subjectId ? 'Continúa donde lo dejaste' : 'Empieza por aquí'),
         el('p', null, topic ? `${name} · ${topic}` : name)
