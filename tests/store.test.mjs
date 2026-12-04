@@ -132,7 +132,7 @@ test('el progreso local no se comparte entre usuarios', () => {
   assert.equal(store.getState().answers[0].exerciseId, 'ex-b');
 });
 
-test('el progreso anónimo se migra solo al primer usuario', () => {
+test('el progreso local antiguo no se asigna a ninguna cuenta', () => {
   const backing = storageWith({
     [STORAGE_KEY]: JSON.stringify({
       answers: [{ id: 'anon', correct: true, subjectId: 'matematicas', topic: 'Álgebra' }]
@@ -141,18 +141,12 @@ test('el progreso anónimo se migra solo al primer usuario', () => {
   const store = createStore(backing);
 
   store.setScope('usuario-a');
-  assert.equal(store.getState().answers[0].id, 'anon');
-  assert.equal(backing.read(STORAGE_KEY), null);
-
-  store.setScope('usuario-b');
   assert.equal(store.getState().answers.length, 0);
+  assert.ok(backing.read(STORAGE_KEY));
 
   store.setScope(null);
-  answer(store, true);
+  assert.equal(store.getState().answers[0].id, 'anon');
 
   store.setScope('usuario-b');
   assert.equal(store.getState().answers.length, 0);
-
-  store.setScope('usuario-a');
-  assert.equal(store.getState().answers[0].id, 'anon');
 });

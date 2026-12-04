@@ -196,7 +196,8 @@ El login se activa cuando existen `VITE_SUPABASE_URL` y
 con un botón **Continuar en modo local**; así el cliente puede configurar
 Supabase más tarde sin dejar la app inutilizable. El modo local guarda el
 progreso en el navegador. El progreso local se guarda separado por cuenta: al
-entrar con otro usuario en el mismo navegador no se mezcla con el anterior.
+entrar con otro usuario en el mismo navegador no se mezcla con el anterior. El
+progreso del modo invitado tampoco se asigna automáticamente a una cuenta.
 
 1. Crea un proyecto en [Supabase](https://supabase.com).
 2. Abre **SQL Editor** y ejecuta `supabase/schema.sql` (crea la tabla en el

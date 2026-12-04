@@ -3,7 +3,6 @@
 import { daysBetween, todayISO, uid } from './utils.js';
 
 export const STORAGE_KEY = 'grandande.v2';
-const OWNER_KEY = 'grandande.v2.owner';
 const LAST_SCOPE_KEY = 'grandande.scope';
 const VERSION = 2;
 
@@ -169,15 +168,6 @@ export function createStore(storage) {
     setScope(userId) {
       const nextKey = userId ? `${STORAGE_KEY}.u.${userId}` : STORAGE_KEY;
       if (nextKey === storageKey) return;
-      if (userId && !backing.getItem(nextKey)) {
-        const owner = backing.getItem(OWNER_KEY);
-        const legacy = backing.getItem(STORAGE_KEY);
-        if (legacy && !owner) {
-          backing.setItem(nextKey, legacy);
-          backing.setItem(OWNER_KEY, userId);
-          backing.removeItem(STORAGE_KEY);
-        }
-      }
       storageKey = nextKey;
       try { backing.setItem(LAST_SCOPE_KEY, storageKey); } catch { /* almacenamiento no disponible */ }
       state = load();
