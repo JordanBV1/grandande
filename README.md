@@ -115,14 +115,21 @@ dist/                   Build de producción (generado, no versionado)
 
 ## Diseño y animaciones
 
-La interfaz usa un sistema visual propio (tokens en `css/tokens.css`): barra
-lateral en escritorio, navegación inferior en móvil, paleta neutra con un único
-acento índigo, tarjetas blancas, tema claro y oscuro y tipografía con jerarquía
-marcada. El objetivo es que estudiar sea claro y sin ruido visual.
+La interfaz sigue una dirección **editorial académica**: Fraunces para titulares
+y cifras, Inter para la interfaz, papel cálido, tinta y un único acento cobalto.
+Barra lateral en escritorio, navegación inferior en móvil, estadísticas
+tipográficas, monogramas de asignatura y tema claro/oscuro. El objetivo es que
+estudiar sea claro y tenga carácter sin ruido visual.
+
+Las fuentes se empaquetan con `@fontsource-variable/fraunces` y
+`@fontsource-variable/inter`; Vite las incluye en el build sin peticiones
+externas.
 
 Las transiciones usan [Motion](https://motion.dev), instalado desde npm y
 bundleado por Vite. `js/motion.js` envuelve la API y desactiva las animaciones
-con `prefers-reduced-motion`.
+con `prefers-reduced-motion`. Incluye transiciones de vista con dirección,
+revelado al hacer scroll, entrada escalonada de tarjetas y grupos, contadores,
+hover y press, modales animados y un indicador deslizante en la navegación.
 
 Para actualizar Motion: `npm install motion@latest && npm run build`.
 
@@ -287,8 +294,8 @@ banco ampliado a más de 400 ejercicios con seis modalidades, simulacro EBAU,
 corrección con IA de desarrollo, tarjetas con repaso espaciado, progreso,
 logros, Pomodoro, memoria adaptativa del tutor, recuperación de contenido,
 feedback, proxy opcional gratuito con Groq, OpenRouter o Workers AI, voz en el
-tutor, rediseño minimal con Motion, build de Vite y componentes de UI extraídos.
-Incluye 38 pruebas automatizadas.
+tutor, rediseño editorial con Motion, build de Vite y componentes de UI
+extraídos. Incluye 38 pruebas automatizadas.
 
 Pendiente o mejorable:
 

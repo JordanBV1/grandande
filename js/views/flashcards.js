@@ -73,7 +73,7 @@ export function render(root, ctx) {
           ...subjects.map(subject => el('button', {
             type: 'button', class: 'chip', 'aria-pressed': String(subject.id === subjectId),
             onclick: () => { subjectId = subject.id; renderSetup(); }
-          }, `${subject.icon} ${subjectLabel(subject.id, courseId)}`))
+          }, subjectLabel(subject.id, courseId)))
         ),
         el('div', { class: 'deck-stats' },
           el('span', { class: 'badge' }, `${cards.length} tarjetas`),

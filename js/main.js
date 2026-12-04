@@ -1,6 +1,14 @@
 /* Arranque de Grandande: enrutador, cabecera, tema y transiciones. */
+import '@fontsource-variable/inter';
+import '@fontsource-variable/fraunces';
 import { COURSES, courseLabel } from './curriculum.js';
-import { animateCounters, animateView } from './motion.js';
+import {
+  animate,
+  animateCounters,
+  animateView,
+  prefersReducedMotion,
+  revealOnScroll
+} from './motion.js';
 import { createStore } from './store.js';
 import { render as renderHome } from './views/home.js';
 import { render as renderTutor } from './views/tutor.js';
@@ -28,7 +36,12 @@ const ctx = {
   navigate
 };
 
+const VIEW_ORDER = ['inicio', 'tutor', 'practicar', 'simulacro', 'tarjetas', 'progreso'];
 let cleanup = null;
+let lastView = null;
+let hasRendered = false;
+let navReady = false;
+let resizeTimer = null;
 
 function parseHash() {
   const raw = decodeURIComponent(window.location.hash.replace(/^#\/?/, '')) || 'inicio';
@@ -53,6 +66,10 @@ function renderRoute(focus = false) {
   }
 
   const route = parseHash();
+  const previousView = lastView;
+  const direction = !hasRendered
+    ? 'none'
+    : (VIEW_ORDER.indexOf(route.view) >= VIEW_ORDER.indexOf(previousView) ? 'forward' : 'back');
   ctx.route = route;
 
   for (const link of document.querySelectorAll('[data-view]')) {
@@ -67,9 +84,43 @@ function renderRoute(focus = false) {
   cleanup = typeof result === 'function' ? result : null;
 
   window.scrollTo(0, 0);
-  animateView(main);
+  animateView(main, direction);
+  revealOnScroll(main);
   animateCounters(main);
+  updateNavIndicator();
+  lastView = route.view;
+  hasRendered = true;
   if (focus) main.focus({ preventScroll: true });
+}
+
+function updateNavIndicator() {
+  for (const nav of document.querySelectorAll('.side-nav, .bottom-nav')) {
+    if (!nav || getComputedStyle(nav).display === 'none') continue;
+    let indicator = nav.querySelector('.nav-indicator');
+    if (!indicator) {
+      indicator = document.createElement('span');
+      indicator.className = 'nav-indicator';
+      indicator.setAttribute('aria-hidden', 'true');
+      nav.prepend(indicator);
+    }
+    const active = nav.querySelector('[aria-current="page"]');
+    if (!active) {
+      indicator.style.opacity = '0';
+      continue;
+    }
+    const position = {
+      left: `${active.offsetLeft}px`,
+      top: `${active.offsetTop}px`,
+      width: `${active.offsetWidth}px`,
+      height: `${active.offsetHeight}px`
+    };
+    if (!navReady || prefersReducedMotion()) {
+      Object.assign(indicator.style, position, { opacity: '1' });
+    } else {
+      animate(indicator, { ...position, opacity: 1 }, { duration: 0.25, easing: [0.22, 1, 0.36, 1] });
+    }
+  }
+  navReady = true;
 }
 
 function setupCourseSelect() {
@@ -129,6 +180,10 @@ function boot() {
   if (!window.location.hash) window.history.replaceState(null, '', '#/inicio');
   renderRoute();
   window.addEventListener('hashchange', () => renderRoute(true));
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(updateNavIndicator, 120);
+  });
 }
 
 boot();

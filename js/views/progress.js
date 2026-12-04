@@ -1,7 +1,7 @@
 /* Progreso académico, logros y gestión de datos locales. */
 import { courseLabel, getSubject, subjectLabel, subjectsForCourse } from '../curriculum.js';
 import { achievementList } from '../store.js';
-import { confirmAction, emptyState, pageHead, progressBar, statTile, toast } from '../ui.js';
+import { emptyState, openModal, pageHead, progressBar, statTile, toast } from '../ui.js';
 import { append, clear, download, el, formatDate, todayISO } from '../utils.js';
 
 export function render(root, ctx) {
@@ -49,7 +49,10 @@ export function render(root, ctx) {
               .map(subject => {
                 const stats = ctx.store.subjectStats(subject.id);
                 return el('div', { class: 'subject-progress-item' },
-                  el('span', { class: 'name' }, `${subject.icon} ${subjectLabel(subject.id, courseId)}`),
+                  el('span', { class: 'name' },
+                    el('span', { class: 'mark', 'aria-hidden': 'true' }, subject.mark || ''),
+                    subjectLabel(subject.id, courseId)
+                  ),
                   el('span', { class: 'value' }, `${stats.correct}/${stats.total} · ${stats.accuracy} %`),
                   progressBar(stats.accuracy, subjectLabel(subject.id, courseId))
                 );
@@ -144,8 +147,15 @@ export function render(root, ctx) {
           }, 'Descargar mis datos'),
           el('button', {
             class: 'btn danger-zone', type: 'button',
-            onclick: () => {
-              if (!confirmAction('¿Borrar todo tu progreso (ejercicios, simulacros, tarjetas y logros)? Esta acción no se puede deshacer.')) return;
+            onclick: async () => {
+              const confirmed = await openModal({
+                title: 'Borrar progreso',
+                message: 'Se borrarán ejercicios, simulacros, tarjetas y logros. Esta acción no se puede deshacer.',
+                confirmLabel: 'Borrar todo',
+                cancelLabel: 'Cancelar',
+                danger: true
+              });
+              if (!confirmed) return;
               ctx.store.resetProgress();
               toast('Progreso borrado.', 'ok');
               paint();

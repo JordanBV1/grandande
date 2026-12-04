@@ -79,7 +79,7 @@ export function render(root, ctx) {
           ...subjects.map(item => el('button', {
             type: 'button', class: 'chip', 'aria-pressed': String(item.id === subjectId),
             onclick: () => { subjectId = item.id; topicFilter = ''; renderSetup(); }
-          }, `${item.icon} ${subjectLabel(item.id, courseId)}`))
+          }, subjectLabel(item.id, courseId)))
         ),
         el('div', { class: 'row mt-4' },
           el('label', { class: 'row small' }, el('span', { class: 'muted' }, 'Cantidad'), countSelect),
