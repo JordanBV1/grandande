@@ -92,8 +92,8 @@ function hero(ctx, state, courseId, overall) {
           : el('span', null, 'Empieza hoy tu racha de estudio')
       ),
       el('div', { class: 'row' },
-        el('button', { class: 'btn btn-primary', type: 'button', onclick: () => ctx.navigate('tutor') }, '🤖 Preguntar al tutor'),
-        el('button', { class: 'btn', type: 'button', onclick: () => ctx.navigate('practicar') }, '📝 Practicar')
+        el('button', { class: 'btn btn-primary', type: 'button', onclick: () => ctx.navigate('tutor') }, 'Preguntar al tutor'),
+        el('button', { class: 'btn', type: 'button', onclick: () => ctx.navigate('practicar') }, 'Practicar')
       )
     )
   );
