@@ -99,3 +99,60 @@ test('las tarjetas repasadas cuentan para el logro de memoria', () => {
   assert.equal(store.overallStats().reviews, 20);
   assert.ok(store.getState().achievements.includes('cards-20'));
 });
+
+function storageWith(initial = {}) {
+  const map = new Map(Object.entries(initial));
+  return {
+    getItem: key => (map.has(key) ? map.get(key) : null),
+    setItem: (key, value) => map.set(key, String(value)),
+    removeItem: key => map.delete(key),
+    read: key => (map.has(key) ? map.get(key) : null)
+  };
+}
+
+test('el progreso local no se comparte entre usuarios', () => {
+  const backing = storageWith();
+  const store = createStore(backing);
+
+  store.setScope('usuario-a');
+  answer(store, true);
+
+  store.setScope('usuario-b');
+  assert.equal(store.getState().answers.length, 0);
+
+  store.recordAnswer({ exerciseId: 'ex-b', subjectId: 'lengua', topic: 'Sintaxis', correct: false });
+  assert.equal(store.getState().answers.length, 1);
+  assert.equal(store.getState().answers[0].exerciseId, 'ex-b');
+
+  store.setScope('usuario-a');
+  assert.equal(store.getState().answers.length, 1);
+  assert.equal(store.getState().answers[0].exerciseId, 'ex-1');
+
+  store.setScope('usuario-b');
+  assert.equal(store.getState().answers[0].exerciseId, 'ex-b');
+});
+
+test('el progreso anónimo se migra solo al primer usuario', () => {
+  const backing = storageWith({
+    [STORAGE_KEY]: JSON.stringify({
+      answers: [{ id: 'anon', correct: true, subjectId: 'matematicas', topic: 'Álgebra' }]
+    })
+  });
+  const store = createStore(backing);
+
+  store.setScope('usuario-a');
+  assert.equal(store.getState().answers[0].id, 'anon');
+  assert.equal(backing.read(STORAGE_KEY), null);
+
+  store.setScope('usuario-b');
+  assert.equal(store.getState().answers.length, 0);
+
+  store.setScope(null);
+  answer(store, true);
+
+  store.setScope('usuario-b');
+  assert.equal(store.getState().answers.length, 0);
+
+  store.setScope('usuario-a');
+  assert.equal(store.getState().answers[0].id, 'anon');
+});

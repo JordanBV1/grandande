@@ -17,7 +17,10 @@
 /* Aplica el tema guardado antes del primer pintado para evitar destellos. */
 (function () {
   try {
-    var saved = JSON.parse(localStorage.getItem('grandande.v2') || '{}');
+    var scope = 'grandande.v2';
+    var scoped = localStorage.getItem('grandande.scope');
+    if (scoped && scoped.indexOf('grandande.v2') === 0) scope = scoped;
+    var saved = JSON.parse(localStorage.getItem(scope) || '{}');
     var theme = saved && saved.settings && saved.settings.theme;
     if (theme !== 'light' && theme !== 'dark') {
       theme = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';

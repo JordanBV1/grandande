@@ -329,9 +329,10 @@ function maybeOnboarding() {
 
 let launched = false;
 
-async function launchApp() {
+async function launchApp(userId) {
   if (launched) return;
   launched = true;
+  store.setScope(userId || null);
   document.documentElement.classList.remove('auth-pending');
   document.body.style.overflow = '';
   boot();
@@ -363,7 +364,7 @@ async function start() {
       showAuthScreen();
       return;
     }
-    await launchApp();
+    await launchApp(session.user.id);
   } catch (error) {
     console.error('Grandande: no se pudo comprobar la sesión.', error);
     showAuthScreen({

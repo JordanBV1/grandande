@@ -3,6 +3,8 @@
 import { daysBetween, todayISO, uid } from './utils.js';
 
 export const STORAGE_KEY = 'grandande.v2';
+const OWNER_KEY = 'grandande.v2.owner';
+const LAST_SCOPE_KEY = 'grandande.scope';
 const VERSION = 2;
 
 export function defaultState() {
@@ -122,12 +124,13 @@ function memoryStorage() {
 
 export function createStore(storage) {
   const backing = storage || (typeof localStorage !== 'undefined' ? localStorage : memoryStorage());
+  let storageKey = STORAGE_KEY;
   let state = load();
   const listeners = new Set();
 
   function load() {
     try {
-      const raw = backing.getItem(STORAGE_KEY);
+      const raw = backing.getItem(storageKey);
       if (!raw) return defaultState();
       return migrate(JSON.parse(raw));
     } catch {
@@ -137,7 +140,7 @@ export function createStore(storage) {
 
   function persist() {
     try {
-      backing.setItem(STORAGE_KEY, JSON.stringify(state));
+      backing.setItem(storageKey, JSON.stringify(state));
     } catch (error) {
       console.warn('Grandande: no se pudo guardar el progreso.', error);
     }
@@ -160,6 +163,26 @@ export function createStore(storage) {
 
   const api = {
     getState: () => state,
+
+    getScopeKey: () => storageKey,
+
+    setScope(userId) {
+      const nextKey = userId ? `${STORAGE_KEY}.u.${userId}` : STORAGE_KEY;
+      if (nextKey === storageKey) return;
+      if (userId && !backing.getItem(nextKey)) {
+        const owner = backing.getItem(OWNER_KEY);
+        const legacy = backing.getItem(STORAGE_KEY);
+        if (legacy && !owner) {
+          backing.setItem(nextKey, legacy);
+          backing.setItem(OWNER_KEY, userId);
+          backing.removeItem(STORAGE_KEY);
+        }
+      }
+      storageKey = nextKey;
+      try { backing.setItem(LAST_SCOPE_KEY, storageKey); } catch { /* almacenamiento no disponible */ }
+      state = load();
+      emit();
+    },
 
     subscribe(listener) {
       listeners.add(listener);
