@@ -131,8 +131,9 @@ tests/                  Pruebas con el runner integrado de Node
 ## Diseño y animaciones
 
 La interfaz usa un sistema visual propio (tokens en `css/tokens.css`): barra
-lateral en escritorio, navegación inferior en móvil, tarjetas tintadas, tema
-claro y oscuro y tipografía con jerarquía marcada.
+lateral en escritorio, navegación inferior en móvil, paleta neutra con un único
+acento índigo, tarjetas blancas, tema claro y oscuro y tipografía con jerarquía
+marcada. El objetivo es que estudiar sea claro y sin ruido visual.
 
 Las transiciones y microinteracciones usan [Motion](https://motion.dev). El
 build UMD se sirve desde `js/vendor/motion.js`, así que **no hay bundler**: el

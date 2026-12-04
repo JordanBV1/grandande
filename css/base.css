@@ -13,10 +13,6 @@ body {
   line-height: 1.6;
   color: var(--text);
   background-color: var(--bg);
-  background-image:
-    radial-gradient(circle at 8% -8%, var(--accent-soft), transparent 42%),
-    radial-gradient(circle at 100% 0%, rgba(79, 91, 213, 0.08), transparent 38%);
-  background-attachment: fixed;
   min-height: 100dvh;
   -webkit-font-smoothing: antialiased;
 }
@@ -64,7 +60,7 @@ button { cursor: pointer; }
   left: var(--space-4);
   top: -100px;
   z-index: 100;
-  background: var(--brand-red);
+  background: var(--accent-solid);
   color: #fff;
   padding: var(--space-2) var(--space-4);
   border-radius: var(--radius-sm);
@@ -86,10 +82,8 @@ button { cursor: pointer; }
   flex-direction: column;
   gap: var(--space-5);
   padding: var(--space-5) var(--space-4);
-  background:
-    linear-gradient(180deg, var(--panel) 0%, var(--bg-soft) 100%);
+  background: var(--panel);
   border-right: 1px solid var(--border);
-  box-shadow: var(--shadow-sm);
   overflow-y: auto;
 }
 
@@ -122,25 +116,24 @@ button { cursor: pointer; }
 }
 .logo {
   flex: none;
-  width: 46px;
-  height: 46px;
-  border-radius: 15px;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
   display: grid;
   place-items: center;
   font-family: var(--font-display);
-  font-size: 1.35rem;
-  font-weight: 800;
+  font-size: 1.2rem;
+  font-weight: 700;
   color: #fff;
-  background: linear-gradient(135deg, var(--brand-red) 10%, var(--brand-gold) 95%);
-  box-shadow: 0 10px 24px rgba(215, 38, 61, 0.28);
+  background: var(--accent-solid);
 }
 .brand-text { min-width: 0; }
 .brand-text strong {
   display: block;
   font-family: var(--font-display);
-  font-size: 1.06rem;
-  font-weight: 800;
-  letter-spacing: -0.03em;
+  font-size: 1.02rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 .brand-text small {
   display: block;
@@ -175,22 +168,10 @@ button { cursor: pointer; }
   font-weight: 600;
   transition: background 0.16s ease, color 0.16s ease, transform 0.16s ease;
 }
-.side-nav a:hover { background: var(--panel-2); color: var(--text); transform: translateX(2px); }
+.side-nav a:hover { background: var(--panel-2); color: var(--text); }
 .side-nav a[aria-current="page"] {
-  background: var(--panel);
-  color: var(--text-strong);
-  box-shadow: var(--shadow-sm);
-}
-.side-nav a[aria-current="page"]::before {
-  content: "";
-  position: absolute;
-  left: -0.9rem;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 4px;
-  height: 22px;
-  border-radius: 0 4px 4px 0;
-  background: linear-gradient(180deg, var(--brand-red), var(--brand-gold));
+  background: var(--nav-active);
+  color: var(--accent);
 }
 .side-nav svg,
 .bottom-nav svg {
@@ -203,8 +184,7 @@ button { cursor: pointer; }
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.side-nav a[aria-current="page"] svg { color: var(--brand-red); }
-html[data-theme="dark"] .side-nav a[aria-current="page"] svg { color: var(--brand-gold); }
+.side-nav a[aria-current="page"] svg { color: var(--accent); }
 
 .sidebar-footer {
   margin-top: auto;
@@ -250,8 +230,7 @@ html[data-theme="dark"] .side-nav a[aria-current="page"] svg { color: var(--bran
     justify-content: space-between;
     gap: var(--space-3);
     padding: 0.65rem var(--space-4);
-    background: color-mix(in srgb, var(--panel) 90%, transparent);
-    backdrop-filter: blur(14px);
+    background: var(--panel);
     border-bottom: 1px solid var(--border);
   }
   .mobile-bar .logo { width: 36px; height: 36px; border-radius: 12px; font-size: 1.05rem; }
@@ -268,8 +247,7 @@ html[data-theme="dark"] .side-nav a[aria-current="page"] svg { color: var(--bran
     grid-template-columns: repeat(6, 1fr);
     gap: 2px;
     padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
-    background: color-mix(in srgb, var(--panel) 92%, transparent);
-    backdrop-filter: blur(16px);
+    background: var(--panel);
     border-top: 1px solid var(--border);
   }
   .bottom-nav a {
@@ -286,14 +264,9 @@ html[data-theme="dark"] .side-nav a[aria-current="page"] svg { color: var(--bran
     letter-spacing: 0.01em;
   }
   .bottom-nav svg { width: 21px; height: 21px; }
-  .bottom-nav a[aria-current="page"] { color: var(--brand-red); background: var(--accent-soft); }
-  html[data-theme="dark"] .bottom-nav a[aria-current="page"] { color: var(--brand-gold); }
+  .bottom-nav a[aria-current="page"] { color: var(--accent); background: var(--accent-soft); }
 
   .app-main { padding: var(--space-4) var(--space-3) var(--space-5); }
-}
-
-@supports not (background: color-mix(in srgb, red 50%, transparent)) {
-  .mobile-bar, .bottom-nav { background: var(--panel); }
 }
 
 @media (prefers-reduced-motion: reduce) {
