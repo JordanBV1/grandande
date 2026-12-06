@@ -30,11 +30,8 @@ jobs:
           cache: gradle
 
       - uses: android-actions/setup-android@v3
-
-      - name: Install Android SDK packages
-        run: |
-          yes | sdkmanager --licenses || true
-          sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+        with:
+          packages: 'platforms;android-35 build-tools;35.0.0 platform-tools'
 
       - run: npm ci
       - run: npm test
