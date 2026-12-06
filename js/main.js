@@ -25,6 +25,7 @@ import { initNotificationCenter } from './notifications.js';
 import { openOnboarding, shouldShowOnboarding } from './onboarding.js';
 import { createStore } from './store.js';
 import { toast } from './ui.js';
+import { setupNative } from './native.js';
 import { render as renderHome } from './views/home.js';
 import { render as renderPlan } from './views/plan.js';
 import { render as renderTutor } from './views/tutor.js';
@@ -101,6 +102,7 @@ async function showOfflineStatus() {
 }
 
 function registerServiceWorker() {
+  if (window.Capacitor?.isNativePlatform?.()) return;
   if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
   navigator.serviceWorker
     .register(`${import.meta.env.BASE_URL}sw.js`)
@@ -291,6 +293,7 @@ function applyTheme(theme) {
     button.setAttribute('aria-label', resolved === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro');
     button.setAttribute('title', resolved === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro');
   }
+  window.dispatchEvent(new CustomEvent('grandande:theme', { detail: { theme: resolved } }));
 }
 
 function setupTheme() {
@@ -313,6 +316,7 @@ function boot() {
   drawSvgIcons();
   initNotificationCenter(ctx);
   initCommandPalette(ctx);
+  setupNative().catch(() => {});
   registerServiceWorker();
   window.addEventListener('hashchange', () => renderRoute(true));
   window.addEventListener('resize', () => {

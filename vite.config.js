@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
 
-export default defineConfig({
-  base: '/grandande/',
+export default defineConfig(({ mode }) => ({
+  base: mode === 'mobile' ? './' : '/grandande/',
   server: {
     host: '127.0.0.1',
     port: 5173
@@ -14,4 +14,4 @@ export default defineConfig({
     outDir: 'dist',
     emptyOutDir: true
   }
-});
+}));

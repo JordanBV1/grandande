@@ -4,6 +4,7 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
   scroll-behavior: smooth;
 }
 
@@ -14,6 +15,7 @@ body {
   color: var(--text);
   background-color: var(--bg);
   min-height: 100dvh;
+  overscroll-behavior-y: none;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -37,6 +39,7 @@ a:hover { text-decoration: none; }
 
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
+a, button, [role="button"] { touch-action: manipulation; }
 
 :focus-visible {
   outline: none;
@@ -271,7 +274,7 @@ html[data-theme="dark"] .ambient .orb { opacity: 0.28; }
     align-items: center;
     justify-content: space-between;
     gap: var(--space-3);
-    padding: 0.65rem var(--space-4);
+    padding: calc(0.65rem + env(safe-area-inset-top)) var(--space-4) 0.65rem;
     background: var(--panel);
     border-bottom: 1px solid var(--border);
   }
@@ -313,6 +316,7 @@ html[data-theme="dark"] .ambient .orb { opacity: 0.28; }
   .bottom-nav a[aria-current="page"] { color: var(--accent); }
 
   .app-main { padding: var(--space-4) var(--space-3) var(--space-5); }
+  .auth-screen { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
 }
 
 @media (prefers-reduced-motion: reduce) {
